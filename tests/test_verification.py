@@ -291,14 +291,14 @@ class VerificationTests(unittest.TestCase):
 
     def test_restored_probe_does_not_promote_a_candidate(self):
         raw = next(field for field in PARAMETER_CATALOG.raw_fields
-                   if field.name == "Filter Cutoff")
+                   if field.name == "unverified Program data")
         proposed = replace(candidate(), field=raw)
         session = ProgramVerificationSession(self.connect(SimulatedTransport()), opt_in=True)
         result = session.verify(proposed, lambda p: True, lambda p, r: True)
         self.assertEqual(result.status, "restored")
         self.assertIn(raw, PARAMETER_CATALOG.raw_fields)
         with self.assertRaises(KeyError):
-            PARAMETER_CATALOG.control("Program", "Filter Cutoff")
+            PARAMETER_CATALOG.control("Program", raw.name)
 
     def test_interruption_after_edit_latches_uncertainty(self):
         transport = SimulatedTransport()

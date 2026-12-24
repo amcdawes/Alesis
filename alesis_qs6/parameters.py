@@ -159,6 +159,107 @@ PARAMETER_CATALOG = ParameterCatalog(raw_fields=(
 ))
 
 # Only independently reviewed hardware-verified definitions belong here.
-_REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = ()
+_REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = (
+    VerifiedControl(
+        category="Program",
+        name="Filter Cutoff",
+        function=4,
+        page=0,
+        pot=0,
+        sound_scope="Sound 1",
+        minimum=0,
+        normalized_values=tuple(float(i) for i in range(100)),
+        unit="0-99",
+        preservation=RawFramePreservation(
+            "legacy packed Program frame; preserve all unedited packed bytes"
+        ),
+        verification=(
+            "QS6 revision 0200; Sound 1 Program Edit Buffer: baseline 38; "
+            "edit 64 read back exactly, then restored exactly to baseline 38 and "
+            "the full baseline frame. Endpoint tests 0 and 99 both read back "
+            "exactly and restored the baseline frame."
+        ),
+    ),
+    VerifiedControl(
+        category="Program",
+        name="Amp Attack",
+        function=14,
+        page=0,
+        pot=0,
+        sound_scope="Sound 1",
+        minimum=0,
+        normalized_values=tuple(float(i) for i in range(100)),
+        unit="0-99",
+        preservation=RawFramePreservation(
+            "legacy packed Program frame; preserve all unedited packed bytes"
+        ),
+        verification=(
+            "QS6 revision 0200; Sound 1 Program Edit Buffer: baseline 10; "
+            "edit 64 read back exactly, then restored exactly to baseline 10 and "
+            "the full baseline frame. Endpoint tests 0 and 99 both read back "
+            "exactly and restored the baseline frame."
+        ),
+    ),
+    VerifiedControl(
+        category="Program",
+        name="Amp Decay",
+        function=14,
+        page=0,
+        pot=1,
+        sound_scope="Sound 1",
+        minimum=0,
+        normalized_values=tuple(float(i) for i in range(100)),
+        unit="0-99",
+        preservation=RawFramePreservation(
+            "legacy packed Program frame; preserve all unedited packed bytes"
+        ),
+        verification=(
+            "QS6 revision 0200; Sound 1 Program Edit Buffer: baseline 99; "
+            "edit 64 read back exactly, then restored exactly to baseline 99 and "
+            "the full baseline frame. Endpoint tests 0 and 99 both read back "
+            "exactly and restored the baseline frame."
+        ),
+    ),
+    VerifiedControl(
+        category="Program",
+        name="Amp Sustain",
+        function=14,
+        page=0,
+        pot=2,
+        sound_scope="Sound 1",
+        minimum=0,
+        normalized_values=tuple(float(i) for i in range(100)),
+        unit="0-99",
+        preservation=RawFramePreservation(
+            "legacy packed Program frame; preserve all unedited packed bytes"
+        ),
+        verification=(
+            "QS6 revision 0200; Sound 1 Program Edit Buffer: baseline 0; "
+            "edit 64 read back exactly, then restored exactly to baseline 0 and "
+            "the full baseline frame. Endpoint tests 0 and 99 both read back "
+            "exactly and restored the baseline frame."
+        ),
+    ),
+    VerifiedControl(
+        category="Program",
+        name="Amp Release",
+        function=14,
+        page=0,
+        pot=3,
+        sound_scope="Sound 1",
+        minimum=0,
+        normalized_values=tuple(float(i) for i in range(100)),
+        unit="0-99",
+        preservation=RawFramePreservation(
+            "legacy packed Program frame; preserve all unedited packed bytes"
+        ),
+        verification=(
+            "QS6 revision 0200; Sound 1 Program Edit Buffer: baseline 33; "
+            "edit 64 read back exactly, then restored exactly to baseline 33 and "
+            "the full baseline frame. Endpoint tests 0 and 99 both read back "
+            "exactly and restored the baseline frame."
+        ),
+    ),
+)
 for _control in _REVIEWED_CONTROLS:
     PARAMETER_CATALOG = PARAMETER_CATALOG.promote(_control)

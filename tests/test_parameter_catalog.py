@@ -15,21 +15,48 @@ from alesis_qs6 import (
 
 
 class ParameterCatalogTests(unittest.TestCase):
-    def test_unverified_program_and_effects_fields_are_not_editable(self):
-        for category in ("Program", "Effects"):
-            with self.subTest(category=category):
-                self.assertEqual(PARAMETER_CATALOG.editable_controls(category), ())
-                with self.assertRaises(KeyError):
-                    PARAMETER_CATALOG.control(category, "unknown")
+    def test_hardware_verified_program_controls_are_published_for_sound_one(self):
+        expected = {
+            "Filter Cutoff": (4, 0, 0, 38),
+            "Amp Attack": (14, 0, 0, 10),
+            "Amp Decay": (14, 0, 1, 99),
+            "Amp Sustain": (14, 0, 2, 0),
+            "Amp Release": (14, 0, 3, 33),
+        }
+        controls = PARAMETER_CATALOG.editable_controls("Program")
+        self.assertEqual({control.name for control in controls}, set(expected))
+        for name, (function, page, pot, baseline) in expected.items():
+            with self.subTest(name=name):
+                control = PARAMETER_CATALOG.control("Program", name)
+                self.assertEqual((control.function, control.page, control.pot),
+                                 (function, page, pot))
+                self.assertEqual(control.sound_scope, "Sound 1")
+                self.assertEqual((control.minimum, control.maximum, control.unit),
+                                 (0, 99, "0-99"))
+                self.assertEqual(control.normalized_values,
+                                 tuple(float(value) for value in range(100)))
+                self.assertEqual((control.normalize(0), control.normalize(64),
+                                  control.normalize(99)), (0.0, 64.0, 99.0))
+                self.assertIn("QS6 revision 0200", control.verification)
+                self.assertIn(f"baseline {baseline}", control.verification)
+                self.assertIn("edit 64 read back exactly", control.verification)
+                self.assertIn(f"restored exactly to baseline {baseline}",
+                              control.verification)
+                self.assertIn("Endpoint tests 0 and 99 both read back exactly",
+                              control.verification)
+                self.assertIn("legacy packed Program frame",
+                              control.preservation.location)
+                self.assertTrue(control.preservation.preserve_entire_frame)
 
-    def test_program_candidates_remain_raw_and_hidden(self):
-        names = {"Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release"}
+    def test_promoted_program_controls_are_removed_from_raw_fields(self):
+        promoted_names = {
+            "Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release"
+        }
         raw_names = {field.name for field in PARAMETER_CATALOG.raw_fields
                      if field.category == "Program"}
-        self.assertTrue(names <= raw_names)
-        for name in names:
-            with self.subTest(name=name), self.assertRaises(KeyError):
-                PARAMETER_CATALOG.control("Program", name)
+        self.assertTrue(promoted_names.isdisjoint(raw_names))
+        self.assertIn("unverified Program data", raw_names)
+        self.assertEqual(PARAMETER_CATALOG.editable_controls("Effects"), ())
 
     def test_verified_control_exposes_mapping_and_normalized_values(self):
         control = VerifiedControl(
@@ -105,7 +132,13 @@ class ParameterCatalogTests(unittest.TestCase):
                 self.assertEqual(offline.raw_frame, original)
                 self.assertEqual((offline.category, offline.selector, offline.revision),
                                  (category, 3, "0200"))
-                self.assertEqual(offline.editable_controls, ())
+                expected_controls = (
+                    {"Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain",
+                     "Amp Release"}
+                    if opcode in (0, 2) else set()
+                )
+                self.assertEqual({control.name for control in offline.editable_controls},
+                                 expected_controls)
                 result = DumpResult(category, 3, "0200", len(original),
                                     datetime(2026, 1, 1, tzinfo=timezone.utc), original)
                 self.assertEqual(OfflineDump.from_result(result), offline)
