@@ -4,7 +4,7 @@
 
 Build a Python 3.10+ software layer for one local Alesis QS6 connected through a class-compliant USB-to-DIN MIDI interface. The first release is a librarian and patch editor: a standalone macOS-first desktop application, a separately runnable CLI, and a reusable Python API. The GUI, CLI, and API share the same operation and safety rules. Validate macOS first; Windows and Linux remain later supported targets.
 
-The first editor release supports verified live and offline editing of Programs and Effects. Mix parameter editing is deferred. The editor exposes only controls that have passed hardware verification; unsupported fields remain raw and are not guessed or presented as editable.
+The first editor release supports verified live editing of Programs and Effects, not offline parameter editing. Saved data may be inspected offline; editing requires the connected QS6. Mix parameter editing is deferred. The editor exposes only controls that have passed hardware verification; unsupported fields remain raw and are not guessed or presented as editable.
 
 The librarian handles MIDI and patch data, not audio capture, routing, playback, accounts, or cloud services. Its sources are the connected QS6, saved backups, safety copies, and external SysEx files. Use the terms in [GLOSSARY.md](./GLOSSARY.md): Programs, Effects, and Mixes are distinct; do not assume "patch" identifies a particular combination.
 
@@ -174,8 +174,9 @@ Before exposing a control, verify its function, page, pot, range, and actual cur
 - Live mode is explicit. Its coalesced sends target the Program Edit Buffer or Effects live state as applicable, never a stored User Slot.
 - Live changes do not require repeated approval after Live mode is entered. Sending or storing the result must be subject to the documented state-changing protections.
 - After each coalesced live send, read back and verify the edit state. A mismatch or timeout stops later live sends and reports that state as uncertain.
-- Offline editing creates a separate copy; the source file and synth state remain unchanged. The copy may be saved as a new `.syx` or applied explicitly to the edit buffer.
-- Applying an offline copy to the edit buffer is an audition; stored-slot writes are a separate action requiring explicit preview and approval.
+- To edit a saved Program, audition it into the Program Edit Buffer with the protections in section 4.3, make verified live edits, then read the buffer and save it to a new `.syx` file. Never overwrite the source file or a stored User Slot as part of this workflow.
+- For Effects, use the same load, verified live edit, read-back, and save-as-new workflow only where the live Effects state and its safe loading and read-back have been verified. Do not assume Program audition behavior applies to Effects.
+- Loading saved data for editing is an explicit synth-changing action; stored-slot writes are separate actions requiring explicit preview and approval.
 - For every stored-slot write, capture and validate a safety copy before sending; verify the destination by read-back and stop subsequent writes on mismatch or timeout.
 - Filter Cutoff, Amp Attack, Amp Decay, Amp Sustain, and Amp Release are verified for QS6 revision `0200`, Sound 1, raw values 0–99 in the Program Edit Buffer only. Other sounds, stored Programs, revisions, physical units, and Effects controls remain unverified and must stay raw.
 
@@ -183,6 +184,6 @@ Before exposing a control, verify its function, page, pot, range, and actual cur
 
 Automated tests use simulated MIDI devices by default and cover framing, packing, timeouts, malformed and unsupported input, incomplete backups, safety-copy failures, cancellation, source changes after approval, read-back mismatch, and per-slot results. Hardware tests are opt-in and follow the approval boundaries above.
 
-First-release acceptance includes verified Program and Effects parameter controls, offline and live editing, single-item `.syx` backup/import/restore safeguards, Global Settings read/write where supported, accessible desktop workflows, CLI/API parity, and approved real-hardware write/read-back tests. Full 357-item backup and complete multi-item restore are later acceptance milestones. Long SysEx and multi-port interface tests must pass before relying on the interface.
+First-release acceptance includes verified live Program and Effects parameter controls, saving read-back live state to a new `.syx`, single-item `.syx` backup/import/restore safeguards, Global Settings read/write where supported, accessible desktop workflows, CLI/API parity, and approved real-hardware write/read-back tests. Full 357-item backup and complete multi-item restore are later acceptance milestones. Long SysEx and multi-port interface tests must pass before relying on the interface.
 
 Still to investigate: the installed Teensy firmware and recovery options; exact hardware behavior and name encoding; remaining Program and Effects parameter mappings, ranges, and physical units; Global and Effects layout discrepancies; Tauri/Python service packaging; full backup and manifest implementation; detailed Mix editor behavior; MCP behavior; and Windows/Linux validation and distribution.
