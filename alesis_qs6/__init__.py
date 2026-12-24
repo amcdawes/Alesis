@@ -12,6 +12,10 @@ from .errors import (
     TransportDisconnectedError,
 )
 from .models import DumpResult, Identity
+from .offline import OfflineDump
+from .parameters import (
+    PARAMETER_CATALOG, ParameterCatalog, RawField, RawFramePreservation, VerifiedControl,
+)
 from .transport import MidiTransport, MidoTransport
 
 __all__ = [
@@ -19,6 +23,12 @@ __all__ = [
     "QS6Error",
     "Identity",
     "DumpResult",
+    "OfflineDump",
+    "PARAMETER_CATALOG",
+    "ParameterCatalog",
+    "RawField",
+    "RawFramePreservation",
+    "VerifiedControl",
     "IdentityMismatchError",
     "IdentityTimeoutError",
     "MalformedFrameError",
