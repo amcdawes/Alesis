@@ -15,6 +15,37 @@ from alesis_qs6 import (
 
 
 class ParameterCatalogTests(unittest.TestCase):
+    def test_offline_controls_require_confirmed_revision_and_edit_buffer(self):
+        names = {"Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release"}
+        for opcode, selector, revision, expected in (
+            (2, 0, "0200", names),
+            (2, 0, None, set()),
+            (2, 0, "0100", set()),
+            (2, 3, "0200", set()),
+            (0, 0, "0200", set()),
+            (6, 0, "0200", set()),
+        ):
+            with self.subTest(opcode=opcode, selector=selector, revision=revision):
+                length = 75 if opcode == 6 else 400
+                frame = (b"\xf0\x00\x00\x0e\x0e" + bytes((opcode, selector))
+                         + bytes(length) + b"\xf7")
+                snapshot = OfflineDump(frame, revision)
+                self.assertEqual({control.name for control in snapshot.editable_controls},
+                                 expected)
+                self.assertEqual(snapshot.raw_frame, frame)
+                result = DumpResult(snapshot.category, selector, revision, len(frame),
+                                    datetime(2026, 1, 1, tzinfo=timezone.utc), frame)
+                self.assertEqual(OfflineDump.from_result(result), snapshot)
+                self.assertEqual(OfflineDump.from_result(result).editable_controls,
+                                 snapshot.editable_controls)
+                for control in snapshot.editable_controls:
+                    self.assertEqual(control.sound_scope, "Sound 1")
+                    self.assertEqual((control.verified_revision, control.verified_dump_category),
+                                     ("0200", "Program Edit Buffer"))
+                    for invalid in (-1, 100):
+                        with self.assertRaises(ValueError):
+                            control.normalize(invalid)
+
     def test_hardware_verified_program_controls_are_published_for_sound_one(self):
         expected = {
             "Filter Cutoff": (4, 0, 0, 38),
@@ -132,13 +163,8 @@ class ParameterCatalogTests(unittest.TestCase):
                 self.assertEqual(offline.raw_frame, original)
                 self.assertEqual((offline.category, offline.selector, offline.revision),
                                  (category, 3, "0200"))
-                expected_controls = (
-                    {"Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain",
-                     "Amp Release"}
-                    if opcode in (0, 2) else set()
-                )
                 self.assertEqual({control.name for control in offline.editable_controls},
-                                 expected_controls)
+                                 set())
                 result = DumpResult(category, 3, "0200", len(original),
                                     datetime(2026, 1, 1, tzinfo=timezone.utc), original)
                 self.assertEqual(OfflineDump.from_result(result), offline)
@@ -154,12 +180,18 @@ class ParameterCatalogTests(unittest.TestCase):
         control = VerifiedControl(
             "Program", "Synthetic", 1, 2, 3, "sound", 0, (0.0,), "%",
             RawFramePreservation("synthetic"), "synthetic test",
+            verified_revision="0200", verified_dump_category="Program Edit Buffer",
         )
         raw = RawField("Program", "Synthetic", RawFramePreservation("entire frame"))
         frame = b"\xf0\x00\x00\x0e\x0e\x02\x00" + bytes(400) + b"\xf7"
         catalog = ParameterCatalog(raw_fields=(raw,)).promote(control)
         with patch("alesis_qs6.offline.PARAMETER_CATALOG", catalog):
-            self.assertEqual(OfflineDump(frame).editable_controls, (control,))
+            self.assertEqual(OfflineDump(frame, "0200").editable_controls, (control,))
+            self.assertEqual(OfflineDump(frame).editable_controls, ())
+
+        unscoped = replace(control, verified_revision=None, verified_dump_category=None)
+        with patch("alesis_qs6.offline.PARAMETER_CATALOG", ParameterCatalog((unscoped,))):
+            self.assertEqual(OfflineDump(frame, "0200").editable_controls, ())
 
     def test_invalid_values_and_invalid_definitions_are_rejected(self):
         control = VerifiedControl(

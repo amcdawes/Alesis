@@ -27,11 +27,11 @@ does not provide stored-slot writes.
 
 ## Parameter catalog and offline snapshots
 
-`PARAMETER_CATALOG` is the shared, GUI-independent source of editable control
-definitions. It currently contains **no verified controls**: the prototype and
-protocol documents are not hardware verification. Program and Effects data are
-therefore identified as raw, not as editable controls. Mix and Global Settings
-editing are not supported.
+`PARAMETER_CATALOG` is the shared, GUI-independent source of control definitions.
+Filter Cutoff and Amp Attack, Decay, Sustain, and Release are verified only for
+QS6 revision `0200`, Sound 1, raw values 0–99, in the Program Edit Buffer.
+Physical units, other sounds, stored Programs, other revisions, and Effects remain
+unverified. Mix and Global Settings editing are not supported.
 
 ```python
 from alesis_qs6 import OfflineDump
@@ -44,21 +44,24 @@ print(snapshot.editable_controls)
 
 `OfflineDump` validates and snapshots a single Program, Program Edit Buffer, or
 Effects frame without opening a connection, changing a file, or sending MIDI.
-Its category distinguishes a Program Edit Buffer from a stored Program; both use
-Program definitions in `snapshot.editable_controls`.
-The optional revision is provenance, not a compatibility guarantee. The entire
+Its category distinguishes a Program Edit Buffer from a stored Program. The
+five controls appear in `snapshot.editable_controls` only for an edit-buffer
+frame with selector 0 and revision `0200`. Generic frames without revision and
+other revisions and categories remain raw. Revision is caller-supplied provenance
+for direct construction, not an identity check or a compatibility guarantee. The entire
 original frame is preserved, including all unknown data. Offline editing, saving,
 and applying are not yet implemented.
 
 `VerifiedControl` definitions include function/page/pot, sound scope, raw range,
-units, a per-value normalization table, preservation metadata, and verification
+units, a per-value normalization table, preservation metadata, verified revision
+and dump category, and verification
 evidence. The inclusive raw range is `minimum` through `maximum`; the table allows
 non-linear observed values, and invalid raw values are rejected. The catalog's
 `RawField` entries describe aggregate unverified data, not a list of decoded
 fields or offsets; the actual bytes for all of that data remain in
 `snapshot.raw_frame`. The Program aggregate also covers Program Edit Buffer
-frames. The five named Program candidates are raw hypotheses, not decoded
-fields. `RawField` entries are never returned as editable controls. Constructing
+frames, including unverified scopes of the five named controls. `RawField`
+entries are never returned as editable controls. Constructing
 an independent `ParameterCatalog` or a `VerifiedControl` is a declaration by a
 trusted caller; the evidence string itself is **not** proof of hardware verification.
 `ParameterCatalog.promote(control)` returns a new catalog, replacing the
@@ -66,19 +69,20 @@ matching raw field with the supplied `VerifiedControl`; it rejects missing or
 already-promoted fields. Promotion is a trusted declaration, not an evidence
 checker. For production, a maintainer adds only independently reviewed,
 hardware-verified definitions to `_REVIEWED_CONTROLS` in `parameters.py`; the
-public catalog is built by explicitly promoting those entries. The list is
-currently empty. Preservation locations are descriptive, not an encoder or
+public catalog is built by explicitly promoting those entries. Catalog definitions
+describe their verified scope; they do not imply applicability to every snapshot.
+Preservation locations are descriptive, not an encoder or
 permission to alter raw bytes.
 
 ## Opt-in Program verification
 
 `ProgramVerificationSession` is an experimental **probe**, not an automatic
-catalog promotion mechanism. No mappings for Filter Cutoff or Amp Attack,
-Decay, Sustain, or Release have been established by this repository. Do not
-construct a `VerifiedControl` from a successful probe alone.
+catalog promotion mechanism. The five published mappings have only the narrow
+scope described above. Do not construct a `VerifiedControl` from a successful
+probe alone.
 
-First resolve the MIDI path problem in `hardware_notes.md`; confirm identity
-and reliable 408-byte Program Edit Buffer reads. Save a separate known-good
+Before any future probe, confirm identity and reliable 408-byte Program Edit
+Buffer reads; see the historical MIDI path problem in `hardware_notes.md`. Save a separate known-good
 backup before changing anything. Use a disposable edit-buffer state, disconnect
 other editors, and ensure the operator can observe the QS6 panel. External
 hardware or software can still change state independently.

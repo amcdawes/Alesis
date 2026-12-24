@@ -63,7 +63,12 @@ Changing the desktop application's timeout or delay between requests cannot reco
 
 ## Program-control verification status
 
-No Filter Cutoff or Amp Attack, Decay, Sustain, or Release mapping has been
-verified on hardware. The opt-in Program Edit Buffer probe and evidence
-requirements are documented in the README. Its simulated tests do not establish
-hardware mappings, and the 408-byte MIDI path failure above remains a blocker.
+Filter Cutoff and Amp Attack, Decay, Sustain, and Release have since been
+verified on a QS6 revision `0200`, Sound 1, for raw values 0–99 in the Program
+Edit Buffer. The verification evidence for each control is recorded in the
+parameter catalog. Other sounds, stored Programs, other revisions, Effects, and
+physical units remain unverified. The opt-in probe and evidence requirements
+are documented in the README; simulated tests do not establish hardware mappings.
+The 2026-12-22 MIDI path failure above is historical and does not invalidate the
+later evidence, but any future hardware session must independently confirm
+reliable full-length reads.

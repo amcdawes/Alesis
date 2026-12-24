@@ -70,6 +70,8 @@ class VerifiedControl:
     unit: str
     preservation: RawFramePreservation
     verification: str
+    verified_revision: str | None = None
+    verified_dump_category: str | None = None
 
     def __post_init__(self) -> None:
         if self.category not in _CATEGORIES:
@@ -77,6 +79,10 @@ class VerifiedControl:
         for value, name in ((self.name, "name"), (self.sound_scope, "sound_scope"),
                             (self.unit, "unit"), (self.verification, "verification")):
             _text(value, name)
+        for value, name in ((self.verified_revision, "verified_revision"),
+                            (self.verified_dump_category, "verified_dump_category")):
+            if value is not None:
+                _text(value, name)
         _integer(self.function, 0, 31, "function")
         _integer(self.page, 0, 31, "page")
         _integer(self.pot, 0, 3, "pot")
@@ -167,6 +173,8 @@ _REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = (
         page=0,
         pot=0,
         sound_scope="Sound 1",
+        verified_revision="0200",
+        verified_dump_category="Program Edit Buffer",
         minimum=0,
         normalized_values=tuple(float(i) for i in range(100)),
         unit="0-99",
@@ -187,6 +195,8 @@ _REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = (
         page=0,
         pot=0,
         sound_scope="Sound 1",
+        verified_revision="0200",
+        verified_dump_category="Program Edit Buffer",
         minimum=0,
         normalized_values=tuple(float(i) for i in range(100)),
         unit="0-99",
@@ -207,6 +217,8 @@ _REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = (
         page=0,
         pot=1,
         sound_scope="Sound 1",
+        verified_revision="0200",
+        verified_dump_category="Program Edit Buffer",
         minimum=0,
         normalized_values=tuple(float(i) for i in range(100)),
         unit="0-99",
@@ -227,6 +239,8 @@ _REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = (
         page=0,
         pot=2,
         sound_scope="Sound 1",
+        verified_revision="0200",
+        verified_dump_category="Program Edit Buffer",
         minimum=0,
         normalized_values=tuple(float(i) for i in range(100)),
         unit="0-99",
@@ -247,6 +261,8 @@ _REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = (
         page=0,
         pot=3,
         sound_scope="Sound 1",
+        verified_revision="0200",
+        verified_dump_category="Program Edit Buffer",
         minimum=0,
         normalized_values=tuple(float(i) for i in range(100)),
         unit="0-99",

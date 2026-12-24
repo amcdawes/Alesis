@@ -54,4 +54,11 @@ class OfflineDump:
     @property
     def editable_controls(self) -> tuple[VerifiedControl, ...]:
         category = "Program" if self.category == "Program Edit Buffer" else self.category
-        return PARAMETER_CATALOG.editable_controls(category)
+        if self.category == "Program Edit Buffer" and self.selector != 0:
+            return ()
+        return tuple(
+            control for control in PARAMETER_CATALOG.editable_controls(category)
+            if control.verified_revision is not None
+            and control.verified_revision == self.revision
+            and control.verified_dump_category == self.category
+        )
