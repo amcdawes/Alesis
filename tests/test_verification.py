@@ -175,6 +175,28 @@ class VerificationTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     session.verify(candidate(), lambda p: True, lambda p, r: True)
 
+    def test_short_readback_stops_without_retrying_or_restoring(self):
+        class ShortReadback(SimulatedTransport):
+            def __init__(self):
+                super().__init__()
+                self.requests = 0
+
+            def send(self, message):
+                super().send(message)
+                if message[5] == 3:
+                    self.requests += 1
+                    if self.requests == 2:
+                        self.pending[-1] = self.pending[-1][:345] + self.pending[-1][348:]
+
+        transport = ShortReadback()
+        session = ProgramVerificationSession(self.connect(transport), opt_in=True)
+        result = session.verify(candidate(), lambda p: True, lambda p, r: True)
+
+        self.assertEqual(result.status, "uncertain")
+        self.assertEqual(len(result.error_frame), 405)
+        self.assertEqual([msg[5] for msg in transport.sent[1:]], [3, 16, 3])
+        self.assertTrue(session.uncertain)
+
     def test_restore_mismatch_is_uncertain_and_retains_all_received_frames(self):
         class BadRestore(SimulatedTransport):
             def send(self, message):
