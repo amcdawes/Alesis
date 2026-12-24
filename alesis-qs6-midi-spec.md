@@ -177,7 +177,7 @@ Before exposing a control, verify its function, page, pot, range, and actual cur
 - Offline editing creates a separate copy; the source file and synth state remain unchanged. The copy may be saved as a new `.syx` or applied explicitly to the edit buffer.
 - Applying an offline copy to the edit buffer is an audition; stored-slot writes are a separate action requiring explicit preview and approval.
 - For every stored-slot write, capture and validate a safety copy before sending; verify the destination by read-back and stop subsequent writes on mismatch or timeout.
-- Initial verified control candidates are Filter Cutoff, Amp Attack, Amp Decay, Amp Sustain, and Amp Release for Program editing. They remain hidden until hardware verification. Effects controls follow the same gate.
+- Filter Cutoff, Amp Attack, Amp Decay, Amp Sustain, and Amp Release are verified for QS6 revision `0200`, Sound 1, raw values 0–99 in the Program Edit Buffer only. Other sounds, stored Programs, revisions, physical units, and Effects controls remain unverified and must stay raw.
 
 ## 7. Validation and open questions
 
@@ -185,4 +185,4 @@ Automated tests use simulated MIDI devices by default and cover framing, packing
 
 First-release acceptance includes verified Program and Effects parameter controls, offline and live editing, single-item `.syx` backup/import/restore safeguards, Global Settings read/write where supported, accessible desktop workflows, CLI/API parity, and approved real-hardware write/read-back tests. Full 357-item backup and complete multi-item restore are later acceptance milestones. Long SysEx and multi-port interface tests must pass before relying on the interface.
 
-Still to investigate: the installed Teensy firmware and recovery options; exact hardware behavior and name encoding; Program and Effects parameter mappings, ranges, and normalization; Global and Effects layout discrepancies; Tauri/Python service packaging; full backup and manifest implementation; detailed Mix editor behavior; MCP behavior; and Windows/Linux validation and distribution.
+Still to investigate: the installed Teensy firmware and recovery options; exact hardware behavior and name encoding; remaining Program and Effects parameter mappings, ranges, and physical units; Global and Effects layout discrepancies; Tauri/Python service packaging; full backup and manifest implementation; detailed Mix editor behavior; MCP behavior; and Windows/Linux validation and distribution.
