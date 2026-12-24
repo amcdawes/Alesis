@@ -95,6 +95,15 @@ class ProgramVerificationSession:
             try:
                 baseline = self._read()
                 baseline_value = candidate.read_value(baseline)
+                print(
+                    f"Baseline frame: {baseline.raw_frame.hex()}\n"
+                    f"Baseline value: {baseline_value}\n"
+                    f"Candidate: {candidate.field.name} "
+                    f"function={candidate.function} page={candidate.page} "
+                    f"pot={candidate.pot} sound={candidate.sound}\n"
+                    f"Test value: {candidate.test_value}; restore: {baseline_value}",
+                    flush=True,
+                )
                 restore_message = candidate.message(baseline_value)
                 if baseline_value == candidate.test_value:
                     raise ValueError("test value must differ from baseline")

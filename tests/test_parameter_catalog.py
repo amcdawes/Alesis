@@ -22,6 +22,15 @@ class ParameterCatalogTests(unittest.TestCase):
                 with self.assertRaises(KeyError):
                     PARAMETER_CATALOG.control(category, "unknown")
 
+    def test_program_candidates_remain_raw_and_hidden(self):
+        names = {"Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release"}
+        raw_names = {field.name for field in PARAMETER_CATALOG.raw_fields
+                     if field.category == "Program"}
+        self.assertTrue(names <= raw_names)
+        for name in names:
+            with self.subTest(name=name), self.assertRaises(KeyError):
+                PARAMETER_CATALOG.control("Program", name)
+
     def test_verified_control_exposes_mapping_and_normalized_values(self):
         control = VerifiedControl(
             category="Program",
@@ -55,6 +64,35 @@ class ParameterCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ParameterCatalog(controls=(unknown,))
 
+    def test_explicit_promotion_moves_only_reviewed_field_to_editable_controls(self):
+        reviewed = RawField("Program", "Synthetic", RawFramePreservation("entire frame"))
+        uncertain = RawField("Program", "Uncertain", RawFramePreservation("entire frame"))
+        control = VerifiedControl(
+            "Program", "Synthetic", 1, 2, 3, "sound", 0, (0.0, 1.0), "%",
+            RawFramePreservation("synthetic"), "synthetic evidence for test only",
+        )
+        original = ParameterCatalog(raw_fields=(reviewed, uncertain))
+        promoted = original.promote(control)
+        self.assertEqual(original.editable_controls("Program"), ())
+        self.assertEqual(promoted.editable_controls("Program"), (control,))
+        self.assertEqual(promoted.raw_fields, (uncertain,))
+        with self.assertRaises(KeyError):
+            promoted.control("Program", "Uncertain")
+
+    def test_promotion_rejects_unmatched_or_unverified_definitions(self):
+        raw = RawField("Program", "Synthetic", RawFramePreservation("entire frame"))
+        control = VerifiedControl(
+            "Program", "Synthetic", 1, 2, 3, "sound", 0, (0.0,), "%",
+            RawFramePreservation("synthetic"), "synthetic evidence for test only",
+        )
+        catalog = ParameterCatalog(raw_fields=(raw,))
+        for invalid in (raw, replace(control, name="Other"),
+                        replace(control, category="Effects")):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                catalog.promote(invalid)
+        with self.assertRaises(ValueError):
+            catalog.promote(control).promote(control)
+
     def test_program_and_effects_are_preserved_offline_without_mutating_sources(self):
         for opcode, category, length in ((0, "Program", 400), (2, "Program Edit Buffer", 400),
                                          (6, "Effects", 75)):
@@ -84,8 +122,10 @@ class ParameterCatalogTests(unittest.TestCase):
             "Program", "Synthetic", 1, 2, 3, "sound", 0, (0.0,), "%",
             RawFramePreservation("synthetic"), "synthetic test",
         )
+        raw = RawField("Program", "Synthetic", RawFramePreservation("entire frame"))
         frame = b"\xf0\x00\x00\x0e\x0e\x02\x00" + bytes(400) + b"\xf7"
-        with patch("alesis_qs6.offline.PARAMETER_CATALOG", ParameterCatalog((control,))):
+        catalog = ParameterCatalog(raw_fields=(raw,)).promote(control)
+        with patch("alesis_qs6.offline.PARAMETER_CATALOG", catalog):
             self.assertEqual(OfflineDump(frame).editable_controls, (control,))
 
     def test_invalid_values_and_invalid_definitions_are_rejected(self):

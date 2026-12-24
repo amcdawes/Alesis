@@ -57,15 +57,22 @@ non-linear observed values, and invalid raw values are rejected. The catalog's
 `RawField` entries describe aggregate unverified data, not a list of decoded
 fields or offsets; the actual bytes for all of that data remain in
 `snapshot.raw_frame`. The Program aggregate also covers Program Edit Buffer
-frames. `RawField` entries are never returned as editable controls. Constructing
+frames. The five named Program candidates are raw hypotheses, not decoded
+fields. `RawField` entries are never returned as editable controls. Constructing
 an independent `ParameterCatalog` or a `VerifiedControl` is a declaration by a
 trusted caller; the evidence string itself is **not** proof of hardware verification.
-Production catalog entries must only be added after the documented hardware verification. Preservation
-locations are descriptive, not an encoder or permission to alter raw bytes.
+`ParameterCatalog.promote(control)` returns a new catalog, replacing the
+matching raw field with the supplied `VerifiedControl`; it rejects missing or
+already-promoted fields. Promotion is a trusted declaration, not an evidence
+checker. For production, a maintainer adds only independently reviewed,
+hardware-verified definitions to `_REVIEWED_CONTROLS` in `parameters.py`; the
+public catalog is built by explicitly promoting those entries. The list is
+currently empty. Preservation locations are descriptive, not an encoder or
+permission to alter raw bytes.
 
 ## Opt-in Program verification
 
-`ProgramVerificationSession` is a headless, experimental **probe**, not a
+`ProgramVerificationSession` is an experimental **probe**, not an automatic
 catalog promotion mechanism. No mappings for Filter Cutoff or Amp Attack,
 Decay, Sustain, or Release have been established by this repository. Do not
 construct a `VerifiedControl` from a successful probe alone.
@@ -80,21 +87,18 @@ A trusted operator supplies a `VerificationCandidate`: a Program `RawField`,
 explicit hypothesized `function`, `page`, `pot`, zero-based `sound`, a distinct
 `test_value`, and a provisional `read_value(DumpResult) -> int` decoder. These
 are hypotheses, not catalog definitions. Each attempt obtains a fresh baseline.
-The approval callback receives a `VerificationPreview` with the complete
-baseline, decoded baseline value, candidate mapping and test value; it must
-display these and explicitly approve **both** the test edit and the subsequent
-restoration. For example, with an already constructed candidate:
+Before asking for approval, the harness writes and flushes the complete baseline
+frame, decoded value, candidate mapping, test value and restoration value to
+standard output. If presentation fails, it stops without an edit. The operator
+must ensure standard output is visible; the harness cannot prove a person read
+it. The approval callback receives the same `VerificationPreview` and must
+explicitly approve **both** the test edit and the subsequent restoration. For
+example, with an already constructed candidate:
 
 ```python
 from alesis_qs6 import ProgramVerificationSession
 
 def approve(preview):
-    print("Baseline frame:", preview.baseline.raw_frame.hex())
-    print("Baseline value:", preview.baseline_value)
-    print("Candidate:", preview.candidate.field.name,
-          "function/page/pot/sound:", preview.candidate.function,
-          preview.candidate.page, preview.candidate.pot, preview.candidate.sound)
-    print("Test value:", preview.test_value, "then restore:", preview.baseline_value)
     return input("Approve both edit-buffer edits? [y/N] ").strip().lower() == "y"
 
 def observe(preview, readback):
@@ -132,6 +136,6 @@ function/page/pot and sound scope, all raw values and normalized units,
 endpoints, current-value behavior, and preservation location. Record panel
 observations and raw frames for the actual model and revision, including failure
 cases. Only after independent review of complete hardware evidence may a trusted
-maintainer add a corresponding `VerifiedControl` to `PARAMETER_CATALOG`; an
+maintainer add a corresponding `VerifiedControl` to `_REVIEWED_CONTROLS`; an
 uncertain or incomplete candidate stays raw and hidden. Simulated tests are not
 hardware evidence. No probe writes a stored User Slot.

@@ -1,8 +1,12 @@
 import unittest
+from contextlib import redirect_stdout
+from dataclasses import replace
+from io import StringIO
 from threading import Event, Thread
 
 from alesis_qs6 import (
     ProgramVerificationSession,
+    PARAMETER_CATALOG,
     QS6Connection,
     RawField,
     RawFramePreservation,
@@ -51,6 +55,48 @@ def candidate(value=9):
 class VerificationTests(unittest.TestCase):
     def connect(self, transport):
         return QS6Connection.open("in", "out", transport=transport)
+
+    def test_baseline_is_presented_before_even_unconditional_approval(self):
+        transport = SimulatedTransport()
+        session = ProgramVerificationSession(self.connect(transport), opt_in=True)
+        output = StringIO()
+
+        def approve(preview):
+            text = output.getvalue()
+            self.assertIn(frame(7).hex(), text)
+            self.assertIn("Baseline value: 7", text)
+            self.assertIn("Synthetic", text)
+            self.assertIn("function=4 page=2 pot=1 sound=0", text)
+            self.assertIn("Test value: 9", text)
+            return True
+
+        with redirect_stdout(output):
+            result = session.verify(candidate(), approve, lambda p, r: True)
+        self.assertEqual(result.status, "restored")
+
+    def test_presentation_failure_prevents_approval_and_edits(self):
+        class BrokenOutput(StringIO):
+            def flush(self):
+                raise OSError("display unavailable")
+
+        transport = SimulatedTransport()
+        session = ProgramVerificationSession(self.connect(transport), opt_in=True)
+        with redirect_stdout(BrokenOutput()):
+            result = session.verify(candidate(), lambda p: self.fail("must not approve"),
+                                    lambda p, r: True)
+        self.assertEqual(result.status, "uncertain")
+        self.assertEqual([msg[5] for msg in transport.sent[1:]], [3])
+
+    def test_unchanged_baseline_is_still_presented(self):
+        transport = SimulatedTransport()
+        session = ProgramVerificationSession(self.connect(transport), opt_in=True)
+        output = StringIO()
+        with redirect_stdout(output):
+            result = session.verify(candidate(7), lambda p: self.fail("same value"),
+                                    lambda p, r: True)
+        self.assertEqual(result.status, "uncertain")
+        self.assertIn(frame(7).hex(), output.getvalue())
+        self.assertIn("Baseline value: 7", output.getvalue())
 
     def test_approved_probe_reads_baseline_edits_reads_and_restores(self):
         transport = SimulatedTransport()
@@ -236,6 +282,23 @@ class VerificationTests(unittest.TestCase):
         for field in ("Synthetic", RawField("Effects", "Synthetic", RawFramePreservation("frame"))):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 VerificationCandidate(field, 4, 2, 1, 0, 9, lambda r: 7)
+
+    def test_candidate_rejects_unrepresentable_mapping_scope_and_value(self):
+        for changes in ({"function": 32}, {"page": -1}, {"pot": 4},
+                        {"sound": 4}, {"sound": True}, {"test_value": 256}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                replace(candidate(), **changes)
+
+    def test_restored_probe_does_not_promote_a_candidate(self):
+        raw = next(field for field in PARAMETER_CATALOG.raw_fields
+                   if field.name == "Filter Cutoff")
+        proposed = replace(candidate(), field=raw)
+        session = ProgramVerificationSession(self.connect(SimulatedTransport()), opt_in=True)
+        result = session.verify(proposed, lambda p: True, lambda p, r: True)
+        self.assertEqual(result.status, "restored")
+        self.assertIn(raw, PARAMETER_CATALOG.raw_fields)
+        with self.assertRaises(KeyError):
+            PARAMETER_CATALOG.control("Program", "Filter Cutoff")
 
     def test_interruption_after_edit_latches_uncertainty(self):
         transport = SimulatedTransport()

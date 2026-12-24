@@ -138,8 +138,27 @@ class ParameterCatalog:
                 return control
         raise KeyError((category, name))
 
+    def promote(self, control: VerifiedControl) -> "ParameterCatalog":
+        """Return a new catalog after a trusted review of a raw field."""
+        if not isinstance(control, VerifiedControl):
+            raise ValueError("promotion requires a verified control")
+        key = (control.category, control.name)
+        remaining = tuple(field for field in self.raw_fields
+                          if (field.category, field.name) != key)
+        if len(remaining) == len(self.raw_fields):
+            raise ValueError("promotion requires a matching raw field")
+        return ParameterCatalog(self.controls + (control,), remaining)
+
 
 PARAMETER_CATALOG = ParameterCatalog(raw_fields=(
     RawField("Program", "unverified Program data", RawFramePreservation("entire original frame")),
     RawField("Effects", "unverified Effects data", RawFramePreservation("entire original frame")),
+) + tuple(
+    RawField("Program", name, RawFramePreservation("entire original frame"))
+    for name in ("Filter Cutoff", "Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release")
 ))
+
+# Only independently reviewed hardware-verified definitions belong here.
+_REVIEWED_CONTROLS: tuple[VerifiedControl, ...] = ()
+for _control in _REVIEWED_CONTROLS:
+    PARAMETER_CATALOG = PARAMETER_CATALOG.promote(_control)
