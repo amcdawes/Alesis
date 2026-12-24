@@ -249,11 +249,35 @@ class ReadTests(unittest.TestCase):
 
     def test_unexpected_length_preserves_received_frame(self):
         frame = dump_frame(0x00, 3, 399)
-        connection, _ = self.open_with_dumps([frame])
+        connection, transport = self.open_with_dumps([frame, frame, frame])
+
+        with self.assertLogs("alesis_qs6.connection", level="WARNING"):
+            with self.assertRaises(UnexpectedLengthError) as raised:
+                connection.read_program(3)
+        self.assertEqual(frame, raised.exception.frame)
+        self.assertEqual(len(transport.sent), 4)
+
+    def test_short_dump_is_retried_with_a_new_read_request(self):
+        complete = dump_frame(0x02, 0, 400)
+        short = complete[:345] + complete[348:]
+        connection, transport = self.open_with_dumps([short, complete])
+
+        with self.assertLogs("alesis_qs6.connection", level="WARNING") as logs:
+            result = connection.read_program_edit_buffer()
+
+        self.assertEqual(result.raw_frame, complete)
+        self.assertEqual(transport.sent[1], transport.sent[2])
+        self.assertEqual(len(transport.sent), 3)
+        self.assertIn("405", logs.output[0])
+
+    def test_oversized_dump_is_not_retried(self):
+        frame = dump_frame(0x02, 0, 401)
+        connection, transport = self.open_with_dumps([frame])
 
         with self.assertRaises(UnexpectedLengthError) as raised:
-            connection.read_program(3)
+            connection.read_program_edit_buffer()
         self.assertEqual(frame, raised.exception.frame)
+        self.assertEqual(len(transport.sent), 2)
 
     def test_malformed_framing_preserves_received_frame(self):
         frame = bytes([0xF0, 0x00, 0x00, 0x0E, 0x0E, 0x00, 0x03])

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from threading import RLock
 from time import monotonic
@@ -19,6 +20,8 @@ from .models import DumpResult, Identity
 from .transport import MidoTransport
 
 
+logger = logging.getLogger(__name__)
+_MAX_DUMP_ATTEMPTS = 3
 UNIVERSAL_DEVICE_INQUIRY = bytes([0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7])
 
 KNOWN_RESPONSE_OPCODES = {
@@ -211,6 +214,7 @@ class QS6Connection:
             request.append(0xF7)
             self.transport.send(bytes(request))
 
+            attempts = 1
             deadline = monotonic() + self.timeout
             while True:
                 remaining = deadline - monotonic()
@@ -270,6 +274,16 @@ class QS6Connection:
                         )
 
                 if len(frame) != expected_length:
+                    if (len(frame) < expected_length and not self._verification_active
+                            and attempts < _MAX_DUMP_ATTEMPTS):
+                        logger.warning(
+                            "Short %s dump: received %d bytes, expected %d; retrying read (%d/%d)",
+                            category, len(frame), expected_length, attempts + 1, _MAX_DUMP_ATTEMPTS,
+                        )
+                        self.transport.send(bytes(request))
+                        attempts += 1
+                        deadline = monotonic() + self.timeout
+                        continue
                     raise UnexpectedLengthError(
                         f"Expected {category} frame length {expected_length}, received {len(frame)}",
                         frame,

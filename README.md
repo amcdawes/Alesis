@@ -21,7 +21,10 @@ with QS6Connection.open("QS6 MIDI 1", "QS6 MIDI 1") as qs6:
 ```
 
 Supported reads are Programs, Effects, Mixes, Global Settings, and the Program Edit
-Buffer. Reads preserve the exact received SysEx frame. The opt-in verification
+Buffer. Reads retry a short, correctly addressed dump up to twice, logging each
+retry; a persistently short dump raises `UnexpectedLengthError` with the last
+received frame. Other errors are not retried. Reads preserve the exact received
+SysEx frame. Verification probes do not retry failed reads. The opt-in verification
 interface below can send Program Edit Buffer parameter edits; the modern library
 does not provide stored-slot writes.
 
