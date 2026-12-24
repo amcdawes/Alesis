@@ -1,6 +1,7 @@
 import unittest
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 from alesis_qs6 import (
     DumpResult,
@@ -55,7 +56,7 @@ class ParameterCatalogTests(unittest.TestCase):
             ParameterCatalog(controls=(unknown,))
 
     def test_program_and_effects_are_preserved_offline_without_mutating_sources(self):
-        for opcode, category, length in ((0, "Program", 400), (2, "Program", 400),
+        for opcode, category, length in ((0, "Program", 400), (2, "Program Edit Buffer", 400),
                                          (6, "Effects", 75)):
             with self.subTest(category=category, opcode=opcode):
                 source = bytearray(b"\xf0\x00\x00\x0e\x0e" + bytes((opcode, 3))
@@ -67,6 +68,9 @@ class ParameterCatalogTests(unittest.TestCase):
                 self.assertEqual((offline.category, offline.selector, offline.revision),
                                  (category, 3, "0200"))
                 self.assertEqual(offline.editable_controls, ())
+                result = DumpResult(category, 3, "0200", len(original),
+                                    datetime(2026, 1, 1, tzinfo=timezone.utc), original)
+                self.assertEqual(OfflineDump.from_result(result), offline)
 
     def test_existing_read_result_retains_its_revision_and_frame(self):
         frame = b"\xf0\x00\x00\x0e\x0e\x06\x05" + bytes(75) + b"\xf7"
@@ -74,6 +78,15 @@ class ParameterCatalogTests(unittest.TestCase):
                             datetime(2026, 1, 1, tzinfo=timezone.utc), frame)
         offline = OfflineDump.from_result(result)
         self.assertEqual((offline.raw_frame, offline.revision), (frame, "0200"))
+
+    def test_program_edit_buffer_uses_program_control_definitions(self):
+        control = VerifiedControl(
+            "Program", "Synthetic", 1, 2, 3, "sound", 0, (0.0,), "%",
+            RawFramePreservation("synthetic"), "synthetic test",
+        )
+        frame = b"\xf0\x00\x00\x0e\x0e\x02\x00" + bytes(400) + b"\xf7"
+        with patch("alesis_qs6.offline.PARAMETER_CATALOG", ParameterCatalog((control,))):
+            self.assertEqual(OfflineDump(frame).editable_controls, (control,))
 
     def test_invalid_values_and_invalid_definitions_are_rejected(self):
         control = VerifiedControl(

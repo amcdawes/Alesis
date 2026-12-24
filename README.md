@@ -33,25 +33,31 @@ therefore identified as raw, not as editable controls. Mix and Global Settings
 editing are not supported.
 
 ```python
-from alesis_qs6 import OfflineDump, PARAMETER_CATALOG
+from alesis_qs6 import OfflineDump
 
 snapshot = OfflineDump.from_result(program)  # or OfflineDump(frame_bytes)
 print(snapshot.category, snapshot.selector, snapshot.revision)
 print(snapshot.raw_frame)                    # exact original SysEx frame
-print(PARAMETER_CATALOG.editable_controls(snapshot.category))
+print(snapshot.editable_controls)
 ```
 
 `OfflineDump` validates and snapshots a single Program, Program Edit Buffer, or
 Effects frame without opening a connection, changing a file, or sending MIDI.
+Its category distinguishes a Program Edit Buffer from a stored Program; both use
+Program definitions in `snapshot.editable_controls`.
 The optional revision is provenance, not a compatibility guarantee. The entire
 original frame is preserved, including all unknown data. Offline editing, saving,
 and applying are not yet implemented.
 
 `VerifiedControl` definitions include function/page/pot, sound scope, raw range,
 units, a per-value normalization table, preservation metadata, and verification
-evidence. The table allows non-linear observed values; invalid raw values are
-rejected. `RawField` entries are never returned as editable controls. Constructing
+evidence. The inclusive raw range is `minimum` through `maximum`; the table allows
+non-linear observed values, and invalid raw values are rejected. The catalog's
+`RawField` entries describe aggregate unverified data, not a list of decoded
+fields or offsets; the actual bytes for all of that data remain in
+`snapshot.raw_frame`. The Program aggregate also covers Program Edit Buffer
+frames. `RawField` entries are never returned as editable controls. Constructing
 an independent `ParameterCatalog` or a `VerifiedControl` is a declaration by a
-trusted caller, **not** proof of hardware verification; production catalog entries
-must only be added after the documented hardware verification. Preservation
+trusted caller; the evidence string itself is **not** proof of hardware verification.
+Production catalog entries must only be added after the documented hardware verification. Preservation
 locations are descriptive, not an encoder or permission to alter raw bytes.

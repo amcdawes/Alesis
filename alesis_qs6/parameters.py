@@ -33,7 +33,11 @@ class RawFramePreservation:
 
 @dataclass(frozen=True)
 class RawField:
-    """Unverified or unsupported data, never an editable control."""
+    """Unverified or unsupported data, never an editable control.
+
+    An entry may describe an aggregate of unknown fields rather than one decoded
+    field. Actual data is retained in OfflineDump.raw_frame, not in this metadata.
+    """
 
     category: str
     name: str

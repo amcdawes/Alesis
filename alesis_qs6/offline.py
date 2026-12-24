@@ -8,6 +8,13 @@ from .models import DumpResult
 from .parameters import PARAMETER_CATALOG, VerifiedControl
 
 
+_DUMP_CATEGORIES = {
+    0x00: "Program",
+    0x02: "Program Edit Buffer",
+    0x06: "Effects",
+}
+
+
 @dataclass(frozen=True)
 class OfflineDump:
     """Snapshot one complete frame without sending MIDI or decoding unknown data."""
@@ -20,7 +27,7 @@ class OfflineDump:
             raise ValueError("raw_frame must be bytes-like")
         frame = bytes(self.raw_frame)
         dumps = parse_frames(frame)
-        if len(dumps) != 1 or dumps[0].opcode not in (0x00, 0x02, 0x06):
+        if len(dumps) != 1 or dumps[0].opcode not in _DUMP_CATEGORIES:
             raise ValueError("one Program or Effects dump is required")
         if self.revision is not None and not isinstance(self.revision, str):
             raise ValueError("revision must be a string or None")
@@ -31,17 +38,14 @@ class OfflineDump:
         if not isinstance(result, DumpResult):
             raise ValueError("a DumpResult is required")
         offline = cls(result.raw_frame, result.revision)
-        expected_category = {
-            0x00: "Program", 0x02: "Program Edit Buffer", 0x06: "Effects",
-        }[offline.raw_frame[5]]
-        if (result.category != expected_category or result.selector != offline.selector
+        if (result.category != offline.category or result.selector != offline.selector
                 or result.frame_length != len(offline.raw_frame)):
             raise ValueError("dump result metadata does not match its frame")
         return offline
 
     @property
     def category(self) -> str:
-        return "Effects" if self.raw_frame[5] == 0x06 else "Program"
+        return _DUMP_CATEGORIES[self.raw_frame[5]]
 
     @property
     def selector(self) -> int:
@@ -49,4 +53,5 @@ class OfflineDump:
 
     @property
     def editable_controls(self) -> tuple[VerifiedControl, ...]:
-        return PARAMETER_CATALOG.editable_controls(self.category)
+        category = "Program" if self.category == "Program Edit Buffer" else self.category
+        return PARAMETER_CATALOG.editable_controls(category)
