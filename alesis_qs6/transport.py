@@ -23,6 +23,7 @@ class MidiTransport(ABC):
 
     @abstractmethod
     def receive(self, timeout: float) -> bytes | None:
+        """Return a frame, or None on timeout; zero must poll without blocking."""
         raise NotImplementedError
 
     @abstractmethod

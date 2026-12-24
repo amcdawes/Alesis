@@ -17,6 +17,9 @@ from .parameters import (
     PARAMETER_CATALOG, ParameterCatalog, RawField, RawFramePreservation, VerifiedControl,
 )
 from .transport import MidiTransport, MidoTransport
+from .verification import (
+    ProgramVerificationSession, VerificationCandidate, VerificationOutcome, VerificationPreview,
+)
 
 __all__ = [
     "QS6Connection",
@@ -40,6 +43,10 @@ __all__ = [
     "TransportDisconnectedError",
     "MidiTransport",
     "MidoTransport",
+    "ProgramVerificationSession",
+    "VerificationCandidate",
+    "VerificationOutcome",
+    "VerificationPreview",
     "list_input_ports",
     "list_output_ports",
 ]

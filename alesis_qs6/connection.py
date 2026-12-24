@@ -59,6 +59,8 @@ class QS6Connection:
         self.timeout = timeout
         self._lock = RLock()
         self._closed = False
+        self._verification_uncertain = False
+        self._verification_active = False
 
     @classmethod
     def open(

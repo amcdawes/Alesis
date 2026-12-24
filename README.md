@@ -4,7 +4,7 @@ Code for Alesis QS6 control via SysEx commands from Python using [mido](http://m
 Currently in development with an ipython notebook that demonstrates raw SysEx forming in order to change some envelope parameters. 
 Ultimately, control over other parameters will be added.
 
-## Read-only Python library
+## Python library
 
 The `alesis_qs6` package provides explicit MIDI input/output selection and read-only
 dump requests for the QS6.
@@ -21,8 +21,9 @@ with QS6Connection.open("QS6 MIDI 1", "QS6 MIDI 1") as qs6:
 ```
 
 Supported reads are Programs, Effects, Mixes, Global Settings, and the Program Edit
-Buffer. The library preserves the exact received SysEx frame and never sends parameter
-editing or stored-slot write messages.
+Buffer. Reads preserve the exact received SysEx frame. The opt-in verification
+interface below can send Program Edit Buffer parameter edits; the modern library
+does not provide stored-slot writes.
 
 ## Parameter catalog and offline snapshots
 
@@ -61,3 +62,76 @@ an independent `ParameterCatalog` or a `VerifiedControl` is a declaration by a
 trusted caller; the evidence string itself is **not** proof of hardware verification.
 Production catalog entries must only be added after the documented hardware verification. Preservation
 locations are descriptive, not an encoder or permission to alter raw bytes.
+
+## Opt-in Program verification
+
+`ProgramVerificationSession` is a headless, experimental **probe**, not a
+catalog promotion mechanism. No mappings for Filter Cutoff or Amp Attack,
+Decay, Sustain, or Release have been established by this repository. Do not
+construct a `VerifiedControl` from a successful probe alone.
+
+First resolve the MIDI path problem in `hardware_notes.md`; confirm identity
+and reliable 408-byte Program Edit Buffer reads. Save a separate known-good
+backup before changing anything. Use a disposable edit-buffer state, disconnect
+other editors, and ensure the operator can observe the QS6 panel. External
+hardware or software can still change state independently.
+
+A trusted operator supplies a `VerificationCandidate`: a Program `RawField`,
+explicit hypothesized `function`, `page`, `pot`, zero-based `sound`, a distinct
+`test_value`, and a provisional `read_value(DumpResult) -> int` decoder. These
+are hypotheses, not catalog definitions. Each attempt obtains a fresh baseline.
+The approval callback receives a `VerificationPreview` with the complete
+baseline, decoded baseline value, candidate mapping and test value; it must
+display these and explicitly approve **both** the test edit and the subsequent
+restoration. For example, with an already constructed candidate:
+
+```python
+from alesis_qs6 import ProgramVerificationSession
+
+def approve(preview):
+    print("Baseline frame:", preview.baseline.raw_frame.hex())
+    print("Baseline value:", preview.baseline_value)
+    print("Candidate:", preview.candidate.field.name,
+          "function/page/pot/sound:", preview.candidate.function,
+          preview.candidate.page, preview.candidate.pot, preview.candidate.sound)
+    print("Test value:", preview.test_value, "then restore:", preview.baseline_value)
+    return input("Approve both edit-buffer edits? [y/N] ").strip().lower() == "y"
+
+def observe(preview, readback):
+    print("Read-back frame:", readback.raw_frame.hex())
+    return input("Did the intended panel control and value change as expected? [y/N] ").strip().lower() == "y"
+
+session = ProgramVerificationSession(connection, opt_in=True)
+outcome = session.verify(candidate, approve, observe)
+print(outcome.status, outcome.error)
+```
+
+Only literal `True` approves or confirms. After the approved edit, the harness
+requires a changed, valid edit-buffer dump whose provisional decoded value
+matches; then it asks `observe` before sending the approved restoration. It
+reads back the restoration and requires the **entire** frame to equal baseline.
+The outcome is `declined`, `restored`, or `uncertain`, with available baseline,
+read-back and restoration `DumpResult`s and diagnostic `error_frame`. Frames
+and identity/revision metadata are not saved automatically; retain them and
+the operator's observations as evidence. A restored probe is not proof of
+mapping, range, units, or normalization.
+
+Mismatch, timeout, malformed responses, send failure, callback failure, or
+interruption stops the sequence; no automatic recovery edit is attempted after
+failure. Uncertainty is latched across verification sessions on the same
+connection. Inspect the instrument and independently recover its edit state
+before reconnecting; reconnecting merely clears the software latch, not the
+hardware uncertainty. Reads and probes on one connection are serialized.
+Callbacks must not manipulate the connection or MIDI transport themselves.
+The harness drains already queued input before each request, but MIDI responses
+have no transaction IDs: late replies and outside changes cannot be ruled out.
+Its transport must support nonblocking `receive(0)`.
+
+For each candidate, repeat approved probes as needed to establish the exact
+function/page/pot and sound scope, all raw values and normalized units,
+endpoints, current-value behavior, and preservation location. Record panel
+observations and raw frames for the actual model and revision, including failure
+cases. Only after independent review of complete hardware evidence may a trusted
+maintainer add a corresponding `VerifiedControl` to `PARAMETER_CATALOG`; an
+uncertain or incomplete candidate stays raw and hidden. Simulated tests are not
+hardware evidence. No probe writes a stored User Slot.

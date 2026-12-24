@@ -60,3 +60,10 @@ Changing the desktop application's timeout or delay between requests cannot reco
 - [Legacy QS-series SysEx document](./qssyx.doc): program, mix, effects, and identity formats; it describes the live-edit `dd` field as the data-entry pot.
 - [Legacy MIDI notebook](./Midi%20hacking.ipynb): earlier direct-edit experiments using the data-entry pot interpretation.
 - [Vendor board and firmware repository](https://github.com/Deftaudio/Midi-boards/tree/master/MIDITeensy3.2): board documentation and the example firmware variants.
+
+## Program-control verification status
+
+No Filter Cutoff or Amp Attack, Decay, Sustain, or Release mapping has been
+verified on hardware. The opt-in Program Edit Buffer probe and evidence
+requirements are documented in the README. Its simulated tests do not establish
+hardware mappings, and the 408-byte MIDI path failure above remains a blocker.
