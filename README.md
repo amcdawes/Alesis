@@ -52,8 +52,9 @@ five controls appear in `snapshot.editable_controls` only for an edit-buffer
 frame with selector 0 and revision `0200`. Generic frames without revision and
 other revisions and categories remain raw. Revision is caller-supplied provenance
 for direct construction, not an identity check or a compatibility guarantee. The entire
-original frame is preserved, including all unknown data. Offline editing, saving,
-and applying are not yet implemented.
+original frame is preserved, including all unknown data. Offline parameter editing
+is not planned. Loading a saved dump for live editing and saving the edited state
+to a new file are not yet implemented.
 
 `VerifiedControl` definitions include function/page/pot, sound scope, raw range,
 units, a per-value normalization table, preservation metadata, verified revision

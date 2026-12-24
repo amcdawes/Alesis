@@ -31,9 +31,6 @@ A copy of all user **Programs**, **Effects**, and **Mixes**, plus the **Global S
 **Safety Copy**:
 A recoverable copy of a **User Slot**, **Program Edit Buffer**, or **Global Settings** made before it is replaced.
 
-**Offline Copy**:
-A separate editable copy of a **Program** or **Effects** configuration that does not change the source file or the connected synthesizer.
-
 **Live Edit**:
 A change made to the **Program Edit Buffer** or a live Effects state without replacing a stored **User Slot**.
 
