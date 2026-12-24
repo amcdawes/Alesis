@@ -7,6 +7,7 @@ from alesis_qs6 import (
     IdentityTimeoutError,
     MalformedFrameError,
     QS6Connection,
+    PortUnavailableError,
     RequestTimeoutError,
     SelectorMismatchError,
     TransportDisconnectedError,
@@ -107,6 +108,43 @@ class ConnectionTests(unittest.TestCase):
         with self.assertRaises(IdentityTimeoutError):
             QS6Connection.open("QS6 In", "QS6 Out", transport=transport, timeout=0.1)
 
+    def test_unavailable_ports_are_explicit(self):
+        class UnavailableTransport(FakeTransport):
+            def open(self, input_name, output_name):
+                raise OSError("port unavailable")
+
+        transport = UnavailableTransport()
+
+        with self.assertRaises(PortUnavailableError):
+            QS6Connection.open("Missing In", "Missing Out", transport=transport, timeout=0.1)
+
+    def test_malformed_identity_response_is_explicit(self):
+        transport = FakeTransport(incoming=[bytes([0xF0, 0x7E])])
+
+        with self.assertRaises(MalformedFrameError) as raised:
+            QS6Connection.open("QS6 In", "QS6 Out", transport=transport, timeout=0.1)
+        self.assertEqual(bytes([0xF0, 0x7E]), raised.exception.frame)
+
+    def test_disconnect_while_waiting_for_identity_is_explicit(self):
+        class DisconnectTransport(FakeTransport):
+            def receive(self, timeout):
+                raise OSError("port closed")
+
+        transport = DisconnectTransport(incoming=[identity_frame()])
+
+        with self.assertRaises(TransportDisconnectedError):
+            QS6Connection.open("QS6 In", "QS6 Out", transport=transport, timeout=0.1)
+
+    def test_disconnect_while_sending_identity_is_explicit(self):
+        class DisconnectTransport(FakeTransport):
+            def send(self, frame):
+                raise OSError("port closed")
+
+        transport = DisconnectTransport()
+
+        with self.assertRaises(TransportDisconnectedError):
+            QS6Connection.open("QS6 In", "QS6 Out", transport=transport, timeout=0.1)
+
     def test_non_qs6_identity_is_rejected(self):
         transport = FakeTransport(incoming=[identity_frame(model=(0x04, 0x00))])
 
@@ -135,6 +173,12 @@ class ReadTests(unittest.TestCase):
             timeout=0.1,
         )
         return connection, transport
+
+    def test_read_mix_rejects_slot_100(self):
+        connection, _ = self.open_with_dumps([])
+
+        with self.assertRaises(ValueError):
+            connection.read_mix(100)
 
     def test_request_matrix_returns_exact_frames_and_metadata(self):
         cases = [
