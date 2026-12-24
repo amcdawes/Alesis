@@ -100,11 +100,21 @@ class QS6Connection:
     def _receive_one(self, timeout: float) -> bytes | None:
         if timeout <= 0:
             return None
-        return self.transport.receive(timeout)
+        try:
+            return self.transport.receive(timeout)
+        except (BrokenPipeError, ConnectionError, OSError, RuntimeError) as exc:
+            raise TransportDisconnectedError(
+                "MIDI transport disconnected while waiting for identity"
+            ) from exc
 
     def _verify_identity(self, timeout: float) -> Identity:
         with self._lock:
-            self.transport.send(UNIVERSAL_DEVICE_INQUIRY)
+            try:
+                self.transport.send(UNIVERSAL_DEVICE_INQUIRY)
+            except (BrokenPipeError, ConnectionError, OSError, RuntimeError) as exc:
+                raise TransportDisconnectedError(
+                    "MIDI transport disconnected while sending identity request"
+                ) from exc
             reply = self._receive_until_identity(timeout)
             if reply is None:
                 raise IdentityTimeoutError(
@@ -126,10 +136,8 @@ class QS6Connection:
             frame = self._receive_one(remaining)
             if frame is None:
                 return None
-            if isinstance(frame, bytes) and len(frame) >= 6 and frame[0:2] == b"\xf0\x7e":
-                if len(frame) == 17:
-                    return frame
-                return frame
+            if isinstance(frame, (bytes, bytearray)) and len(frame) >= 1 and frame[0] == 0xF0:
+                return bytes(frame)
 
     def _parse_identity(self, frame: bytes) -> Identity:
         if len(frame) != 17 or frame[0] != 0xF0 or frame[-1] != 0xF7:
@@ -157,7 +165,7 @@ class QS6Connection:
         return self._read_dump("Effects", 0x07, 0x06, slot, 83)
 
     def read_mix(self, slot: int) -> DumpResult:
-        self._validate_slot("Mix", slot, 0, 100)
+        self._validate_slot("Mix", slot, 0, 99)
         return self._read_dump("Mix", 0x0F, 0x0E, slot, 166)
 
     def read_global(self) -> DumpResult:
