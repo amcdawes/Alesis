@@ -64,6 +64,7 @@ class QS6Connection:
         self._closed = False
         self._verification_uncertain = False
         self._verification_active = False
+        self._live_owner = None
 
     @classmethod
     def open(

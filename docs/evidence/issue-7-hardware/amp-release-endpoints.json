@@ -1,0 +1,29 @@
+{
+  "name": "Amp Release",
+  "function": 14,
+  "page": 0,
+  "pot": 3,
+  "endpoint_results": [
+    {
+      "test_value": 0,
+      "observed": 0,
+      "frame_changed": true,
+      "readback_sha256": "95c7bb5d39fe1caba99d0e7c7de3881db776bec9369592c64b705c98831ddf99",
+      "status": "matched",
+      "restored_value": 33,
+      "restored_exact": true
+    },
+    {
+      "test_value": 99,
+      "observed": 99,
+      "frame_changed": true,
+      "readback_sha256": "bb5e3b011f0aa36145286a0af767effaed5167c1d9c24317641fb50823b4ab79",
+      "status": "matched",
+      "restored_value": 33,
+      "restored_exact": true
+    }
+  ],
+  "status": "restored",
+  "baseline_value": 33,
+  "baseline_sha256": "8f9744893b98703b7e4a843ac14e992bf7d878a94aa789b8a36206302524cffa"
+}

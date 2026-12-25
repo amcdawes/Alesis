@@ -1,0 +1,39 @@
+{
+  "name": "Filter Cutoff",
+  "sounds": [
+    {
+      "sound": 1,
+      "baseline": 8,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "c6759304d0077da9ac26facb0111e86a799c2b0c2720e4ba1656dd98b80ac306",
+      "restored": 8,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 2,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "1843ea43587b3504d45edae42d32a0c02a185cbbefb1e545eee35d99cb121f5c",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 3,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "9b3ccc998cc28e454b79fbb98a60e3e3f749d4482e49f9e3147c90bee494cbe0",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    }
+  ],
+  "status": "restored"
+}

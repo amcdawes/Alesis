@@ -1,0 +1,39 @@
+{
+  "name": "Amp Attack",
+  "sounds": [
+    {
+      "sound": 1,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "621a65b16b58be3016d089aaa16e6dabee3f7f61c2cf2985e9487501813f17d6",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 2,
+      "baseline": 10,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "be509986d3658800b8c15c1ce6a39a48d1b452ecb8882111647a6b9be9ea8318",
+      "restored": 10,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 3,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "5d73ce5672b2456c9ecc672048d8099cc625c1542a28480e51b48142225bde9f",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    }
+  ],
+  "status": "restored"
+}
