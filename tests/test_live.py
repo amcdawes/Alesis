@@ -1,5 +1,5 @@
 import unittest
-from threading import Event, Thread
+from threading import Barrier, Event, Thread
 
 from alesis_qs6 import OfflineDump, ProvisionalProgramLiveSession, QS6Connection
 from qs6.protocol import pack
@@ -227,6 +227,56 @@ class LiveProgramTests(unittest.TestCase):
         live.flush()
         self.assertFalse(live.uncertain)
         self.assertEqual([frame[5] for frame in transport.sent[1:]], [3, 16, 3, 16, 3])
+
+    def test_only_one_live_session_owns_the_connection_until_leave(self):
+        transport = SimulatedQS6()
+        connection = QS6Connection.open("in", "out", transport=transport)
+        first = ProvisionalProgramLiveSession(connection)
+        second = ProvisionalProgramLiveSession(connection)
+        first.enter_live(approved=True, program_mode=True)
+        first.change("Filter Cutoff", 64)
+
+        for session in (first, second):
+            with self.assertRaisesRegex(RuntimeError, "busy"):
+                session.enter_live(approved=True, program_mode=True)
+        second.leave_live()
+        with self.assertRaisesRegex(RuntimeError, "busy"):
+            second.enter_live(approved=True, program_mode=True)
+        first.flush()
+        first.leave_live()
+
+        self.assertEqual(second.enter_live(approved=True, program_mode=True)["Filter Cutoff"], 64)
+        second.change("Amp Attack", 64)
+        second.flush()
+        self.assertFalse(second.uncertain)
+        second.leave_live()
+
+    def test_concurrent_live_entries_have_only_one_owner(self):
+        transport = SimulatedQS6()
+        connection = QS6Connection.open("in", "out", transport=transport)
+        sessions = [ProvisionalProgramLiveSession(connection) for _ in range(2)]
+        barrier = Barrier(3)
+        results = []
+
+        def enter(session):
+            barrier.wait()
+            try:
+                session.enter_live(approved=True, program_mode=True)
+                results.append("entered")
+            except RuntimeError:
+                results.append("busy")
+
+        threads = [Thread(target=enter, args=(session,)) for session in sessions]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join(2)
+            self.assertFalse(thread.is_alive())
+        self.assertCountEqual(results, ["entered", "busy"])
+        self.assertFalse(connection._verification_uncertain)
+        for session in sessions:
+            session.leave_live()
 
     def test_closed_connection_reports_uncertainty_without_an_edit(self):
         transport = SimulatedQS6()

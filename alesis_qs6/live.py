@@ -70,7 +70,8 @@ class ProvisionalProgramLiveSession:
         with connection._lock:
             if self.uncertain:
                 raise RuntimeError("Program Edit Buffer state is uncertain")
-            if connection._closed or connection._verification_active:
+            if (connection._closed or connection._verification_active
+                    or connection._live_owner is not None):
                 raise RuntimeError("Connection is closed or busy")
             if (connection.identity.model != "QS6" or connection.identity.revision != "0200"
                     or connection.identity.raw_frame[5:12]
@@ -84,6 +85,7 @@ class ProvisionalProgramLiveSession:
                 with self._lock:
                     self._raw = raw
                     self._enabled = True
+                    connection._live_owner = self
                 return values
             except BaseException:
                 self._fail()
@@ -142,3 +144,5 @@ class ProvisionalProgramLiveSession:
             self._enabled = False
             self._pending.clear()
             self._raw = None
+            if self.connection._live_owner is self:
+                self.connection._live_owner = None

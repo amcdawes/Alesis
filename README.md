@@ -112,9 +112,10 @@ live.leave_live()                 # discards unsent changes
 `approved=True` means the operator explicitly approved provisional edits;
 `program_mode=True` means the operator confirmed the instrument is in Program
 mode. Do not silently supply either confirmation. The caller determines when to
-flush. Changes queued while a read-back is in progress are retained and sent
-only after that read-back succeeds. Each send uses a direct Program edit, then
-reads the Program Edit Buffer and compares the target value and non-target bits
+flush. Only one Live session can own a connection at a time; call `leave_live()`
+before entering another session. Changes queued while a read-back is in progress
+are retained and sent only after that read-back succeeds. Each send uses a
+direct Program edit, then reads the Program Edit Buffer and compares the target value and non-target bits
 before sending the next. There is
 no slot argument or stored-slot write. Disconnect, mismatch, malformed data,
 or timeout stops the queue, raises an error, and latches uncertainty on the
