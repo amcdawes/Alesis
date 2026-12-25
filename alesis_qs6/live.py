@@ -1,0 +1,144 @@
+"""Explicit Program Edit Buffer editing with provisional read-back decoding."""
+
+from threading import RLock
+
+from qs6.protocol import edit_data, unpack
+
+from .offline import OfflineDump
+from .parameters import PARAMETER_CATALOG
+
+
+_FIELDS = {
+    "Filter Cutoff": 11 * 8 + 1,
+    "Amp Attack": 67 * 8 + 4,
+    "Amp Decay": 68 * 8 + 3,
+    "Amp Sustain": 69 * 8 + 2,
+    "Amp Release": 70 * 8 + 1,
+}
+
+
+class ProvisionalProgramLiveSession:
+    """Queue edits and explicitly flush them with provisional read-back checks."""
+
+    def __init__(self, connection):
+        self.connection = connection
+        self._lock = RLock()
+        self._pending = {}
+        self._enabled = False
+        self._raw = None
+
+    @property
+    def controls(self):
+        with self._lock:
+            return tuple(_FIELDS) if self._enabled and not self.uncertain else ()
+
+    @property
+    def uncertain(self):
+        if self._enabled and self.connection._closed:
+            self.connection._verification_uncertain = True
+        return self.connection._verification_uncertain
+
+    def _read(self):
+        for _ in range(1024):
+            if self.connection.transport.receive(0) is None:
+                break
+        else:
+            raise RuntimeError("MIDI input did not drain")
+        result = self.connection.read_program_edit_buffer()
+        snapshot = OfflineDump.from_result(result)
+        if snapshot.category != "Program Edit Buffer" or snapshot.selector != 0:
+            raise ValueError("Unexpected Program Edit Buffer")
+        raw = unpack(snapshot.raw_frame[7:-1], 350)
+        if raw[10] & 1:
+            raise ValueError("Sound 1 drum interpretation is unsupported")
+        bits = int.from_bytes(raw, "little")
+        values = {name: (bits >> (10 * 8 + start)) & 0x7f
+                  for name, start in _FIELDS.items()}
+        return raw, values
+
+    def _fail(self):
+        self.connection._verification_uncertain = True
+        with self._lock:
+            self._pending.clear()
+            self._enabled = False
+            self._raw = None
+
+    def enter_live(self, *, approved=False, program_mode=False):
+        if approved is not True or program_mode is not True:
+            raise ValueError("Explicit approval and Program mode confirmation are required")
+        connection = self.connection
+        with connection._lock:
+            if self.uncertain:
+                raise RuntimeError("Program Edit Buffer state is uncertain")
+            if connection._closed or connection._verification_active:
+                raise RuntimeError("Connection is closed or busy")
+            if (connection.identity.model != "QS6" or connection.identity.revision != "0200"
+                    or connection.identity.raw_frame[5:12]
+                    != bytes.fromhex("00 00 0e 0e 00 03 00")):
+                raise ValueError("Only QS6 revision 0200 is supported")
+            connection._verification_active = True
+            try:
+                raw, values = self._read()
+                for name, value in values.items():
+                    PARAMETER_CATALOG.control("Program", name).normalize(value)
+                with self._lock:
+                    self._raw = raw
+                    self._enabled = True
+                return values
+            except BaseException:
+                self._fail()
+                raise
+            finally:
+                connection._verification_active = False
+
+    def change(self, name, value):
+        if name not in _FIELDS:
+            raise ValueError("Unsupported provisional Program control")
+        PARAMETER_CATALOG.control("Program", name).normalize(value)
+        with self._lock:
+            if not self._enabled or self.uncertain:
+                raise RuntimeError("Live mode is not active or state is uncertain")
+            self._pending[name] = value
+
+    def flush(self):
+        connection = self.connection
+        with connection._lock:
+            if not self._enabled or self.uncertain:
+                raise RuntimeError("Live mode is not active or state is uncertain")
+            if connection._verification_active:
+                raise RuntimeError("Connection is busy")
+            connection._verification_active = True
+            try:
+                while True:
+                    with self._lock:
+                        if not self._pending:
+                            return
+                        name = next(iter(self._pending))
+                        value = self._pending.pop(name)
+                    control = PARAMETER_CATALOG.control("Program", name)
+                    connection.transport.send(b"\xf0" + edit_data(
+                        2, control.function, 0, control.page, 0, control.pot, value
+                    ) + b"\xf7")
+                    raw, values = self._read()
+                    if values[name] != value:
+                        raise ValueError(
+                            f"{name} read-back mismatch: expected {value}, received {values[name]}"
+                        )
+                    changed = int.from_bytes(self._raw, "little") ^ int.from_bytes(raw, "little")
+                    target_mask = 0x7f << (10 * 8 + _FIELDS[name])
+                    if changed & ~target_mask:
+                        raise ValueError(f"{name} read-back changed non-target bits")
+                    self._raw = raw
+            except BaseException:
+                self._fail()
+                raise
+            finally:
+                connection._verification_active = False
+
+    def leave_live(self):
+        with self.connection._lock, self._lock:
+            if self._enabled and self.connection._closed:
+                self.connection._verification_uncertain = True
+            self._enabled = False
+            self._pending.clear()
+            self._raw = None

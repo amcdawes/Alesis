@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from qs6.protocol import parse_frames
+from qs6.protocol import parse_frames, unpack
 
 from .models import DumpResult
 from .parameters import PARAMETER_CATALOG, VerifiedControl
@@ -56,9 +56,12 @@ class OfflineDump:
         category = "Program" if self.category == "Program Edit Buffer" else self.category
         if self.category == "Program Edit Buffer" and self.selector != 0:
             return ()
+        sound_one_is_drum = (self.category == "Program Edit Buffer"
+                             and bool(unpack(self.raw_frame[7:-1], 350)[10] & 1))
         return tuple(
             control for control in PARAMETER_CATALOG.editable_controls(category)
             if control.verified_revision is not None
             and control.verified_revision == self.revision
             and control.verified_dump_category == self.category
+            and not (sound_one_is_drum and control.sound_scope == "Sound 1")
         )

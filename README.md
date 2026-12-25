@@ -26,15 +26,18 @@ retry; a persistently short dump raises `UnexpectedLengthError` with the last
 received frame. Other errors are not retried. Reads preserve the exact received
 SysEx frame. Verification probes do not retry failed reads. The opt-in verification
 interface below can send Program Edit Buffer parameter edits; the modern library
-does not provide stored-slot writes.
+does not provide stored-slot writes. The provisional live interface below can
+also send Program Edit Buffer edits.
 
 ## Parameter catalog and offline snapshots
 
 `PARAMETER_CATALOG` is the shared, GUI-independent source of control definitions.
-Filter Cutoff and Amp Attack, Decay, Sustain, and Release are verified only for
-QS6 revision `0200`, Sound 1, raw values 0–99, in the Program Edit Buffer.
-Physical units, other sounds, stored Programs, other revisions, and Effects remain
-unverified. Mix and Global Settings editing are not supported.
+Its existing entries label Filter Cutoff and Amp Attack, Decay, Sustain, and
+Release as verified for revision `0200`, Sound 1, values 0–99 in the Program
+Edit Buffer. The evidence supports only the specific observations described
+below; the live read-back decoder remains provisional. Physical units, other
+sounds, stored Programs, other revisions, and
+Effects remain unverified. Mix and Global Settings editing are not supported.
 
 ```python
 from alesis_qs6 import OfflineDump
@@ -49,7 +52,8 @@ print(snapshot.editable_controls)
 Effects frame without opening a connection, changing a file, or sending MIDI.
 Its category distinguishes a Program Edit Buffer from a stored Program. The
 five controls appear in `snapshot.editable_controls` only for an edit-buffer
-frame with selector 0 and revision `0200`. Generic frames without revision and
+frame with selector 0, revision `0200`, and Sound 1's keyboard interpretation.
+Generic frames without revision and
 other revisions and categories remain raw. Revision is caller-supplied provenance
 for direct construction, not an identity check or a compatibility guarantee. The entire
 original frame is preserved, including all unknown data. Offline parameter editing
@@ -60,7 +64,8 @@ to a new file are not yet implemented.
 units, a per-value normalization table, preservation metadata, verified revision
 and dump category, and verification
 evidence. The inclusive raw range is `minimum` through `maximum`; the table allows
-non-linear observed values, and invalid raw values are rejected. The catalog's
+non-linear values, and invalid raw values are rejected. The table is catalog
+metadata, not evidence that every value was measured. The catalog's
 `RawField` entries describe aggregate unverified data, not a list of decoded
 fields or offsets; the actual bytes for all of that data remain in
 `snapshot.raw_frame`. The Program aggregate also covers Program Edit Buffer
@@ -74,14 +79,77 @@ already-promoted fields. Promotion is a trusted declaration, not an evidence
 checker. For production, a maintainer adds only independently reviewed,
 hardware-verified definitions to `_REVIEWED_CONTROLS` in `parameters.py`; the
 public catalog is built by explicitly promoting those entries. Catalog definitions
-describe their verified scope; they do not imply applicability to every snapshot.
+describe their declared scope; they do not prove applicability to every snapshot.
 Preservation locations are descriptive, not an encoder or
 permission to alter raw bytes.
+
+## Provisional live Program editing
+
+`ProvisionalProgramLiveSession` is a pre-integration implementation. Independent
+review of recorded frame comparisons does not establish the decoder across its
+full range. The catalog does not independently establish the decoder below.
+Do not treat a successful provisional comparison as independently verified
+hardware read-back. The live implementation has been tested with simulated MIDI
+only, not with the QS6; issue #9 remains incomplete.
+
+The scope is QS6 revision `0200`, Program mode, Program Edit Buffer selector 0,
+Sound 1 with the keyboard interpretation, and the five catalog controls.
+Other revisions, sounds, drum interpretation, Effects, and stored User Slots are
+not supported. An operator must confirm Program mode and approve live editing;
+the API cannot confirm the physical mode or prevent external changes.
+
+```python
+from alesis_qs6 import ProvisionalProgramLiveSession
+
+live = ProvisionalProgramLiveSession(connection)  # sends nothing
+values = live.enter_live(approved=True, program_mode=True)  # reads the buffer
+live.change("Filter Cutoff", 40)
+live.change("Filter Cutoff", 64)  # replaces the pending value
+live.flush()                      # sends 64, then reads it back
+live.leave_live()                 # discards unsent changes
+```
+
+`approved=True` means the operator explicitly approved provisional edits;
+`program_mode=True` means the operator confirmed the instrument is in Program
+mode. Do not silently supply either confirmation. The caller determines when to
+flush. Changes queued while a read-back is in progress are retained and sent
+only after that read-back succeeds. Each send uses a direct Program edit, then
+reads the Program Edit Buffer and compares the target value and non-target bits
+before sending the next. There is
+no slot argument or stored-slot write. Disconnect, mismatch, malformed data,
+or timeout stops the queue, raises an error, and latches uncertainty on the
+connection. Inspect the instrument and independently recover its state before
+reconnecting; reconnecting does not itself recover the instrument.
+
+The proposed decoder interprets the recorded seven-bit ranges, numbered from
+the start of the unpacked Sound 1 block, least-significant bit first:
+
+| Control | Recorded address | Proposed start bit |
+| --- | --- | ---: |
+| Filter Cutoff | `11:7–11:1` | 89 |
+| Amp Attack | `68:2–67:4` | 540 |
+| Amp Decay | `69:1–68:3` | 547 |
+| Amp Sustain | `70:0–69:2` | 554 |
+| Amp Release | `70:7–70:1` | 561 |
+
+The issue #7 records contain baseline and value-64 frames for all five and
+report 0/99 endpoint results; eight changed endpoint frames are represented by
+hashes only. A later Cutoff probe recorded panel reports of 8 then 64, and
+reported restoration to 8 with a frame matching the baseline. The independent
+review of recorded frame comparisons does not establish decoding across the full
+range; the records do not contain a full-range sweep. The other four controls
+lack recorded independent panel observations. These hypotheses require review
+before integration. Evidence is expected on the integration branch at the
+repository-relative paths [`issue #7 frame records`](docs/evidence/issue-7-hardware/all-candidates-summary.json)
+and [`Cutoff probe result`](docs/evidence/issue-9-read-only-20261225/cutoff-probe-4bb8c28c9eea491f87df9e5397d5469c/outcome.json).
+
+MIDI responses have no transaction IDs. Draining queued input cannot rule out
+late replies, external editors, or changes made on the hardware.
 
 ## Opt-in Program verification
 
 `ProgramVerificationSession` is an experimental **probe**, not an automatic
-catalog promotion mechanism. The five published mappings have only the narrow
+catalog promotion mechanism. The five catalog entries declare only the narrow
 scope described above. Do not construct a `VerifiedControl` from a successful
 probe alone.
 
