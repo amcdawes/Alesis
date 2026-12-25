@@ -63,12 +63,13 @@ Changing the desktop application's timeout or delay between requests cannot reco
 
 ## Program-control verification status
 
-Filter Cutoff and Amp Attack, Decay, Sustain, and Release have since been
-verified on a QS6 revision `0200`, Sound 1, for raw values 0–99 in the Program
-Edit Buffer. The verification evidence for each control is recorded in the
-parameter catalog. Other sounds, stored Programs, other revisions, Effects, and
-physical units remain unverified. The opt-in probe and evidence requirements
-are documented in the README; simulated tests do not establish hardware mappings.
+The catalog lists Filter Cutoff and Amp Attack, Decay, Sustain, and Release for
+QS6 revision `0200`, Sound 1, raw values 0–99 in the Program Edit Buffer. The
+[issue 7 hardware evidence](./docs/evidence/issue-7-hardware/) records baseline
+and midpoint frames and reports endpoint results, but does not establish a
+full-range decoder. A later Filter Cutoff probe recorded panel values 8 and 64.
+Other sounds, stored Programs, other revisions, Effects, and physical units
+remain unverified. Simulated tests do not establish hardware mappings.
 The 2026-12-22 MIDI path failure above is historical and does not invalidate the
 later evidence, but any future hardware session must independently confirm
 reliable full-length reads.

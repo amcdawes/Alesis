@@ -1,0 +1,39 @@
+{
+  "name": "Amp Decay",
+  "sounds": [
+    {
+      "sound": 1,
+      "baseline": 92,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "f0fc208e53f6dc40656d1849943d76987ba8d600b0cdb550a9145eb207225fea",
+      "restored": 92,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 2,
+      "baseline": 93,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "253fc425cf3e3af440479ea92a87c962a23f9e4ea7bdd39d9bdbef4c7d0b8f56",
+      "restored": 93,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 3,
+      "baseline": 94,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "ecf3d23176094b3fd24f3fbdd3c91cb9efd04b0ea29ef1ded19fe3bc9bbae889",
+      "restored": 94,
+      "restored_exact": true,
+      "status": "matched"
+    }
+  ],
+  "status": "restored"
+}

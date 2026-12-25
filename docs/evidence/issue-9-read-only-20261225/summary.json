@@ -1,0 +1,39 @@
+{
+  "started_utc": "2026-12-25T13:36:43.045610+00:00",
+  "input_port": "MIDI 3x3 Port 1",
+  "output_port": "MIDI 3x3 Port 1",
+  "purpose": "Read-only identity and Program Edit Buffer checks",
+  "reads": [
+    {
+      "read_time_utc": "2026-12-25T13:36:44.663348+00:00",
+      "drained_messages": 0,
+      "file": "program-edit-buffer-1.syx",
+      "length": 408,
+      "sha256": "e230e0daa3f4e7dcc5c554870e50ea38af7af57cd3e6c766288185b9d3683193"
+    },
+    {
+      "read_time_utc": "2026-12-25T13:36:44.924282+00:00",
+      "drained_messages": 0,
+      "file": "program-edit-buffer-2.syx",
+      "length": 408,
+      "sha256": "e230e0daa3f4e7dcc5c554870e50ea38af7af57cd3e6c766288185b9d3683193"
+    },
+    {
+      "read_time_utc": "2026-12-25T13:36:45.183267+00:00",
+      "drained_messages": 0,
+      "file": "program-edit-buffer-3.syx",
+      "length": 408,
+      "sha256": "e230e0daa3f4e7dcc5c554870e50ea38af7af57cd3e6c766288185b9d3683193"
+    }
+  ],
+  "status": "three_full_length_reads",
+  "identity": {
+    "model": "QS6",
+    "revision": "0200",
+    "device_id": 127,
+    "file": "identity.syx",
+    "length": 17,
+    "sha256": "f6331e094c04deae3d5450a7a632de3bc74061e883977eed53f5d20cce1de11e"
+  },
+  "finished_utc": "2026-12-25T13:36:45.184222+00:00"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Amp Sustain",
+  "sounds": [
+    {
+      "sound": 1,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "0636ff8fdc192c8494ed08281ad8997bf1627a78f26dcf9c649b34105ade226b",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 2,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "4be5699b01eade326f14ce9b4446936871ca0a45bd959a6f968acd45a8ffc43f",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    },
+    {
+      "sound": 3,
+      "baseline": 0,
+      "test": 64,
+      "observed": 64,
+      "frame_changed": true,
+      "readback_sha256": "1f8407da5654ce53b84a4f201ba078d7f8000da8af8f411f330edbcdd8b734b7",
+      "restored": 0,
+      "restored_exact": true,
+      "status": "matched"
+    }
+  ],
+  "status": "restored"
+}

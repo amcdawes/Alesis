@@ -1,6 +1,7 @@
 # Issue tracker: GitHub
 
 Issues and specs live in this repository's GitHub Issues. Use `gh` for issue operations.
+Keep issue evidence and supporting research in the repository, not in session storage.
 
 ## Conventions
 

@@ -1,0 +1,29 @@
+{
+  "name": "Amp Decay",
+  "function": 14,
+  "page": 0,
+  "pot": 1,
+  "endpoint_results": [
+    {
+      "test_value": 0,
+      "observed": 0,
+      "frame_changed": true,
+      "readback_sha256": "1c114433e77a51fb72fb1dcf6dd6eb02209e6971bbd89c3080dc7f1c87dbd2eb",
+      "status": "matched",
+      "restored_value": 99,
+      "restored_exact": true
+    },
+    {
+      "test_value": 99,
+      "observed": 99,
+      "frame_changed": false,
+      "readback_sha256": "8f9744893b98703b7e4a843ac14e992bf7d878a94aa789b8a36206302524cffa",
+      "status": "matched",
+      "restored_value": 99,
+      "restored_exact": true
+    }
+  ],
+  "status": "restored",
+  "baseline_value": 99,
+  "baseline_sha256": "8f9744893b98703b7e4a843ac14e992bf7d878a94aa789b8a36206302524cffa"
+}
