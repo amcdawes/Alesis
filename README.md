@@ -104,10 +104,11 @@ save_current_program(connection, "current.syx")
 
 Saving reads the current Program Edit Buffer and creates a new file without
 overwriting an existing one. Pending live edits must be flushed first if they
-should be included. Loading and its exact read-back comparison have
-simulated tests but have not yet been verified on hardware; normalization or
-remapping could cause a mismatch. A failed send or read-back marks the buffer
-uncertain and reports the safety-copy path.
+should be included. In one hardware test, loading a different captured Program
+failed exact read-back verification; two subsequent reads matched the original
+buffer. The reason is not established, so loading remains unverified. A failed
+send or read-back marks the buffer uncertain and reports the safety-copy path.
+See the [hardware evidence](docs/evidence/issue-8-hardware-20261225/summary.json).
 
 ## Provisional live Program editing
 
