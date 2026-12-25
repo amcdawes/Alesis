@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-25",
+  "device": "QS6",
+  "revision": "0200",
+  "input_port": "MIDI 3x3 Port 1",
+  "output_port": "MIDI 3x3 Port 1",
+  "interface": "ProvisionalProgramLiveSession",
+  "control": "Sound 1 Filter Cutoff",
+  "baseline_readback": 8,
+  "edited_readback": 64,
+  "edited_panel_observation": 64,
+  "restored_readback": 8,
+  "restored_frame_matches_baseline": true,
+  "stored_slot_written": false
+}

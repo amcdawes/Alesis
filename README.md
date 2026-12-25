@@ -85,12 +85,14 @@ permission to alter raw bytes.
 
 ## Provisional live Program editing
 
-`ProvisionalProgramLiveSession` is a pre-integration implementation. Independent
+`ProvisionalProgramLiveSession` is a provisional implementation. Independent
 review of recorded frame comparisons does not establish the decoder across its
 full range. The catalog does not independently establish the decoder below.
 Do not treat a successful provisional comparison as independently verified
-hardware read-back. The live implementation has been tested with simulated MIDI
-only, not with the QS6; issue #9 remains incomplete.
+hardware read-back. The live interface has been tested with simulated MIDI and
+on a QS6 for Filter Cutoff 8 → 64 → 8. The operator confirmed 64 on the panel,
+and the restored buffer matched the baseline. The other controls have not been
+hardware-tested through this interface; issue #9 remains incomplete.
 
 The scope is QS6 revision `0200`, Program mode, Program Edit Buffer selector 0,
 Sound 1 with the keyboard interpretation, and the five catalog controls.
@@ -140,9 +142,10 @@ reported restoration to 8 with a frame matching the baseline. The independent
 review of recorded frame comparisons does not establish decoding across the full
 range; the records do not contain a full-range sweep. The other four controls
 lack recorded independent panel observations. These hypotheses require review
-before integration. Evidence is expected on the integration branch at the
-repository-relative paths [`issue #7 frame records`](docs/evidence/issue-7-hardware/all-candidates-summary.json)
-and [`Cutoff probe result`](docs/evidence/issue-9-read-only-20261225/cutoff-probe-4bb8c28c9eea491f87df9e5397d5469c/outcome.json).
+before being treated as verified. Evidence includes the
+[`issue #7 frame records`](docs/evidence/issue-7-hardware/all-candidates-summary.json),
+the [`Cutoff probe result`](docs/evidence/issue-9-read-only-20261225/cutoff-probe-4bb8c28c9eea491f87df9e5397d5469c/outcome.json),
+and the [live interface test](docs/evidence/issue-9-live-api-20261225/summary.json).
 
 MIDI responses have no transaction IDs. Draining queued input cannot rule out
 late replies, external editors, or changes made on the hardware.
