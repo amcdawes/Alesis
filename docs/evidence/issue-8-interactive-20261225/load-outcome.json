@@ -1,0 +1,4 @@
+{
+  "status": "failed",
+  "error": "Program Edit Buffer state is uncertain: Program Edit Buffer read-back mismatch; safety copy: /Users/dawes/code/Alesis/docs/evidence/issue-8-interactive-20261225/before-load-safety.syx"
+}
