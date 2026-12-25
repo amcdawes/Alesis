@@ -57,14 +57,48 @@ def list_output_ports(transport=None) -> list[str]:
 
 class QS6Connection:
     def __init__(self, transport, identity: Identity, timeout: float):
+        self._lock = RLock()
+        self._target_generation = 0
+        self._verified_generation = None
         self.transport = transport
         self.identity = identity
         self.timeout = timeout
-        self._lock = RLock()
         self._closed = False
         self._verification_uncertain = False
         self._verification_active = False
         self._live_owner = None
+        self._input_name = None
+        self._output_name = None
+
+    def _set_target(self, name, value):
+        with self._lock:
+            if not hasattr(self, name) or getattr(self, name) is not value:
+                setattr(self, name, value)
+                self._target_generation += 1
+
+    @property
+    def transport(self):
+        return self._transport
+
+    @transport.setter
+    def transport(self, value):
+        self._set_target("_transport", value)
+
+    @property
+    def identity(self):
+        return self._identity
+
+    @identity.setter
+    def identity(self, value):
+        self._set_target("_identity", value)
+
+    @property
+    def input_name(self):
+        return self._input_name
+
+    @property
+    def output_name(self):
+        return self._output_name
 
     @classmethod
     def open(
@@ -83,9 +117,12 @@ class QS6Connection:
             ) from exc
 
         connection = cls(midi, None, timeout)
+        connection._input_name = input_name
+        connection._output_name = output_name
         try:
             identity = connection._verify_identity(timeout)
             connection.identity = identity
+            connection._verified_generation = connection._target_generation
             return connection
         except Exception:
             midi.close()

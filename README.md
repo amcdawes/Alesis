@@ -59,9 +59,8 @@ for direct construction, not an identity check or a compatibility guarantee. The
 original frame is preserved, including all unknown data. Parameter editing is
 limited to the current synth state. The goal for both Programs and Effects is to
 load saved data into the synth, edit the current state live, and save that state
-to a file. Program live editing is provisional, Program loading and saving are
-not yet implemented, and Effects behavior and controls still require hardware
-verification.
+to a file. Program live editing and Program loading are provisional; Effects
+behavior and controls still require hardware verification.
 
 `VerifiedControl` definitions include function/page/pot, sound scope, raw range,
 units, a per-value normalization table, preservation metadata, verified revision
@@ -85,6 +84,30 @@ public catalog is built by explicitly promoting those entries. Catalog definitio
 describe their declared scope; they do not prove applicability to every snapshot.
 Preservation locations are descriptive, not an encoder or
 permission to alter raw bytes.
+
+## Program file operations
+
+`ProgramLoadSession` previews a saved Program before loading it into the Program
+Edit Buffer. Loading requires an approval callback and confirmation that the
+synth is already in Program mode. It first saves a new safety copy, then sends
+the frame and checks an exact read-back. Leave Live mode before loading; the
+operation does not load Effects or write a stored User Slot.
+
+```python
+from alesis_qs6 import ProgramLoadSession, save_current_program
+
+session = ProgramLoadSession(connection, "source.syx", "safety.syx")
+preview = session.preview()  # inspect preview and warnings before approving
+session.load(preview, approve=ask_user, program_mode=True)
+save_current_program(connection, "current.syx")
+```
+
+Saving reads the current Program Edit Buffer and creates a new file without
+overwriting an existing one. Pending live edits must be flushed first if they
+should be included. Loading and its exact read-back comparison have
+simulated tests but have not yet been verified on hardware; normalization or
+remapping could cause a mismatch. A failed send or read-back marks the buffer
+uncertain and reports the safety-copy path.
 
 ## Provisional live Program editing
 
