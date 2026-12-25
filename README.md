@@ -56,9 +56,12 @@ frame with selector 0, revision `0200`, and Sound 1's keyboard interpretation.
 Generic frames without revision and
 other revisions and categories remain raw. Revision is caller-supplied provenance
 for direct construction, not an identity check or a compatibility guarantee. The entire
-original frame is preserved, including all unknown data. Offline parameter editing
-is not planned. Loading a saved dump for live editing and saving the edited state
-to a new file are not yet implemented.
+original frame is preserved, including all unknown data. Parameter editing is
+limited to the current synth state. The goal for both Programs and Effects is to
+load saved data into the synth, edit the current state live, and save that state
+to a file. Program live editing is provisional, Program loading and saving are
+not yet implemented, and Effects behavior and controls still require hardware
+verification.
 
 `VerifiedControl` definitions include function/page/pot, sound scope, raw range,
 units, a per-value normalization table, preservation metadata, verified revision
