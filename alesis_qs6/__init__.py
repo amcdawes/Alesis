@@ -13,6 +13,7 @@ from .errors import (
 )
 from .models import DumpResult, Identity
 from .offline import OfflineDump
+from .live import ProvisionalProgramLiveSession
 from .parameters import (
     PARAMETER_CATALOG, ParameterCatalog, RawField, RawFramePreservation, VerifiedControl,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "Identity",
     "DumpResult",
     "OfflineDump",
+    "ProvisionalProgramLiveSession",
     "PARAMETER_CATALOG",
     "ParameterCatalog",
     "RawField",
