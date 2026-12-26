@@ -1,6 +1,6 @@
 """Explicit Program Edit Buffer editing with provisional read-back decoding."""
 
-from threading import RLock
+from threading import Event, RLock
 
 from qs6.protocol import edit_data, unpack
 
@@ -23,14 +23,19 @@ class ProvisionalProgramLiveSession:
     def __init__(self, connection):
         self.connection = connection
         self._lock = RLock()
+        self._stopping = Event()
+        self._leave_count = 0
         self._pending = {}
         self._enabled = False
         self._raw = None
 
     @property
     def controls(self):
+        if self._stopping.is_set():
+            return ()
         with self._lock:
-            return tuple(_FIELDS) if self._enabled and not self.uncertain else ()
+            return (tuple(_FIELDS) if self._enabled and not self._stopping.is_set()
+                    and not self.uncertain else ())
 
     @property
     def uncertain(self):
@@ -77,18 +82,27 @@ class ProvisionalProgramLiveSession:
                     or connection.identity.raw_frame[5:12]
                     != bytes.fromhex("00 00 0e 0e 00 03 00")):
                 raise ValueError("Only QS6 revision 0200 is supported")
+            with self._lock:
+                if self._leave_count:
+                    raise RuntimeError("Live mode is leaving")
+                self._stopping.clear()
             connection._verification_active = True
+            cancelled = False
             try:
                 raw, values = self._read()
                 for name, value in values.items():
                     PARAMETER_CATALOG.control("Program", name).normalize(value)
                 with self._lock:
+                    if self._stopping.is_set():
+                        cancelled = True
+                        raise RuntimeError("Live mode entry was cancelled")
                     self._raw = raw
                     self._enabled = True
                     connection._live_owner = self
                 return values
             except BaseException:
-                self._fail()
+                if not cancelled:
+                    self._fail()
                 raise
             finally:
                 connection._verification_active = False
@@ -97,8 +111,10 @@ class ProvisionalProgramLiveSession:
         if name not in _FIELDS:
             raise ValueError("Unsupported provisional Program control")
         PARAMETER_CATALOG.control("Program", name).normalize(value)
+        if self._stopping.is_set():
+            raise RuntimeError("Live mode is not active or state is uncertain")
         with self._lock:
-            if not self._enabled or self.uncertain:
+            if not self._enabled or self._stopping.is_set() or self.uncertain:
                 raise RuntimeError("Live mode is not active or state is uncertain")
             self._pending[name] = value
 
@@ -113,10 +129,12 @@ class ProvisionalProgramLiveSession:
             try:
                 while True:
                     with self._lock:
-                        if not self._pending:
+                        if self._stopping.is_set() or not self._pending:
                             return
                         name = next(iter(self._pending))
                         value = self._pending.pop(name)
+                    if self._stopping.is_set():
+                        return
                     control = PARAMETER_CATALOG.control("Program", name)
                     connection.transport.send(b"\xf0" + edit_data(
                         2, control.function, 0, control.page, 0, control.pot, value
@@ -138,11 +156,18 @@ class ProvisionalProgramLiveSession:
                 connection._verification_active = False
 
     def leave_live(self):
-        with self.connection._lock, self._lock:
+        with self._lock:
+            self._leave_count += 1
+            self._stopping.set()
             if self._enabled and self.connection._closed:
                 self.connection._verification_uncertain = True
             self._enabled = False
             self._pending.clear()
-            self._raw = None
-            if self.connection._live_owner is self:
-                self.connection._live_owner = None
+        try:
+            with self.connection._lock, self._lock:
+                self._raw = None
+                if self.connection._live_owner is self:
+                    self.connection._live_owner = None
+        finally:
+            with self._lock:
+                self._leave_count -= 1

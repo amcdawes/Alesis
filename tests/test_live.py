@@ -1,5 +1,6 @@
 import unittest
 from threading import Barrier, Event, Thread
+from time import monotonic, sleep
 
 from alesis_qs6 import OfflineDump, ProvisionalProgramLiveSession, QS6Connection
 from qs6.protocol import pack
@@ -335,6 +336,156 @@ class LiveProgramTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual([frame[5] for frame in transport.sent[1:]], [3, 16, 3, 16, 3])
         self.assertEqual(transport.sent[-2][-2], 20)
+
+    def test_leaving_during_inflight_edit_discards_queued_changes(self):
+        started, release, leaving = Event(), Event(), Event()
+
+        class BlockingTransport(SimulatedQS6):
+            def send(self, message):
+                super().send(message)
+                if message == bytes.fromhex("f0 00 00 0e 0e 10 44 00 00 40 f7"):
+                    started.set()
+                    if not release.wait(5):
+                        raise TimeoutError("test timed out")
+
+        transport = BlockingTransport()
+        connection = QS6Connection.open("in", "out", transport=transport)
+        live = ProvisionalProgramLiveSession(connection)
+        live.enter_live(approved=True, program_mode=True)
+        live.change("Filter Cutoff", 64)
+        live.change("Amp Attack", 64)
+        errors = []
+
+        def run_flush():
+            try:
+                live.flush()
+            except Exception as exc:
+                errors.append(exc)
+
+        def leave():
+            leaving.set()
+            live.leave_live()
+
+        flush = Thread(target=run_flush)
+        leave_thread = Thread(target=leave)
+        flush.start()
+        try:
+            self.assertTrue(started.wait(2))
+            leave_thread.start()
+            self.assertTrue(leaving.wait(2))
+            deadline = monotonic() + 1
+            while live.controls and monotonic() < deadline:
+                sleep(0.005)
+            self.assertEqual(live.controls, ())
+            with self.assertRaises(RuntimeError):
+                live.change("Amp Attack", 20)
+            self.assertIs(connection._live_owner, live)
+        finally:
+            release.set()
+            flush.join(2)
+            if leave_thread.ident is not None:
+                leave_thread.join(2)
+        self.assertFalse(flush.is_alive())
+        self.assertFalse(leave_thread.is_alive())
+        self.assertEqual(errors, [])
+        self.assertEqual([frame[5] for frame in transport.sent[1:]], [3, 16, 3])
+        self.assertIsNone(connection._live_owner)
+        self.assertFalse(live.uncertain)
+
+    def test_leaving_during_failed_readback_preserves_uncertainty(self):
+        started, release = Event(), Event()
+
+        class BadReadback(SimulatedQS6):
+            def receive(self, timeout):
+                if any(frame[5] == 16 for frame in self.sent) and timeout > 0:
+                    started.set()
+                    if not release.wait(5):
+                        raise TimeoutError("test timed out")
+                    return None
+                return super().receive(timeout)
+
+        transport = BadReadback()
+        connection = QS6Connection.open("in", "out", transport=transport)
+        live = ProvisionalProgramLiveSession(connection)
+        live.enter_live(approved=True, program_mode=True)
+        live.change("Filter Cutoff", 64)
+        live.change("Amp Attack", 64)
+        errors = []
+
+        def flush():
+            try:
+                live.flush()
+            except Exception as exc:
+                errors.append(exc)
+
+        thread = Thread(target=flush)
+        thread.start()
+        leave = Thread(target=live.leave_live)
+        try:
+            self.assertTrue(started.wait(2))
+            leave.start()
+            deadline = monotonic() + 1
+            while live.controls and monotonic() < deadline:
+                sleep(0.005)
+            self.assertEqual(live.controls, ())
+        finally:
+            release.set()
+            thread.join(2)
+            if leave.ident is not None:
+                leave.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertFalse(leave.is_alive())
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(live.uncertain)
+        self.assertIsNone(connection._live_owner)
+        self.assertEqual([frame[5] for frame in transport.sent[1:]], [3, 16, 3])
+
+    def test_leaving_during_live_entry_cancels_without_uncertainty(self):
+        started, release = Event(), Event()
+
+        class BlockingEntry(SimulatedQS6):
+            def receive(self, timeout):
+                if any(frame[5] == 3 for frame in self.sent) and timeout > 0:
+                    started.set()
+                    if not release.wait(5):
+                        raise TimeoutError("test timed out")
+                return super().receive(timeout)
+
+        transport = BlockingEntry()
+        connection = QS6Connection.open("in", "out", transport=transport)
+        live = ProvisionalProgramLiveSession(connection)
+        errors = []
+
+        def enter():
+            try:
+                live.enter_live(approved=True, program_mode=True)
+            except Exception as exc:
+                errors.append(exc)
+
+        entry = Thread(target=enter)
+        leave = Thread(target=live.leave_live)
+        entry.start()
+        try:
+            self.assertTrue(started.wait(2))
+            leave.start()
+            deadline = monotonic() + 1
+            while not live._stopping.is_set() and monotonic() < deadline:
+                sleep(0.005)
+            self.assertTrue(live._stopping.is_set())
+        finally:
+            release.set()
+            entry.join(2)
+            if leave.ident is not None:
+                leave.join(2)
+        self.assertFalse(entry.is_alive())
+        self.assertFalse(leave.is_alive())
+        self.assertEqual(len(errors), 1)
+        self.assertIn("cancelled", str(errors[0]))
+        self.assertFalse(live.uncertain)
+        self.assertIsNone(connection._live_owner)
+        self.assertFalse(any(frame[5] == 16 for frame in transport.sent))
+        live.enter_live(approved=True, program_mode=True)
+        live.leave_live()
 
     def test_unverified_sound_and_out_of_range_baseline_are_hidden(self):
         for mode in ("drum", "invalid value"):

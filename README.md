@@ -4,6 +4,10 @@ Code for Alesis QS6 control via SysEx commands from Python using [mido](http://m
 Currently in development with an ipython notebook that demonstrates raw SysEx forming in order to change some envelope parameters. 
 Ultimately, control over other parameters will be added.
 
+The first release is focused on a live Program editor GUI. Program and Effects
+loading and saving remain planned for later, along with Effects live editing
+once verified.
+
 ## Python library
 
 The `alesis_qs6` package provides explicit MIDI input/output selection and read-only
@@ -142,7 +146,9 @@ live.leave_live()                 # discards unsent changes
 mode. Do not silently supply either confirmation. The caller determines when to
 flush. Only one Live session can own a connection at a time; call `leave_live()`
 before entering another session. Changes queued while a read-back is in progress
-are retained and sent only after that read-back succeeds. Each send uses a
+are retained and sent only after that read-back succeeds, unless Live mode is
+leaving, in which case unsent changes are discarded. An in-flight edit completes
+read-back before ownership is released. Each send uses a
 direct Program edit, then reads the Program Edit Buffer and compares the target value and non-target bits
 before sending the next. There is
 no slot argument or stored-slot write. Disconnect, mismatch, malformed data,
