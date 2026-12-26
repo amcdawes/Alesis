@@ -18,10 +18,13 @@ _FIELDS = {
 
 
 class ProvisionalProgramLiveSession:
-    """Queue edits and explicitly flush them with provisional read-back checks."""
+    """Queue edits and flush them with optional provisional read-back checks."""
 
-    def __init__(self, connection):
+    def __init__(self, connection, *, verify_writes=True):
+        if not isinstance(verify_writes, bool):
+            raise ValueError("verify_writes must be a boolean")
         self.connection = connection
+        self._verify_writes = verify_writes
         self._lock = RLock()
         self._stopping = Event()
         self._leave_count = 0
@@ -139,6 +142,9 @@ class ProvisionalProgramLiveSession:
                     connection.transport.send(b"\xf0" + edit_data(
                         2, control.function, 0, control.page, 0, control.pot, value
                     ) + b"\xf7")
+                    if not self._verify_writes:
+                        self._raw = None
+                        continue
                     raw, values = self._read()
                     if values[name] != value:
                         raise ValueError(
@@ -149,6 +155,28 @@ class ProvisionalProgramLiveSession:
                     if changed & ~target_mask:
                         raise ValueError(f"{name} read-back changed non-target bits")
                     self._raw = raw
+            except BaseException:
+                self._fail()
+                raise
+            finally:
+                connection._verification_active = False
+
+    def refresh(self):
+        connection = self.connection
+        with connection._lock, self._lock:
+            if not self._enabled or self._stopping.is_set() or self.uncertain:
+                raise RuntimeError("Live mode is not active or state is uncertain")
+            if self._pending:
+                raise RuntimeError("Flush pending edits before refreshing")
+            if connection._verification_active:
+                raise RuntimeError("Connection is busy")
+            connection._verification_active = True
+            try:
+                raw, values = self._read()
+                for name, value in values.items():
+                    PARAMETER_CATALOG.control("Program", name).normalize(value)
+                self._raw = raw
+                return values
             except BaseException:
                 self._fail()
                 raise

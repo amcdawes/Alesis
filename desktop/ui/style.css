@@ -28,6 +28,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .confirmation { display: flex; gap: .6rem; align-items: baseline; }
 .control { border-top: 1px solid #3b4650; margin-top: 1.3rem; padding-top: 1.1rem; }
 .control-heading label { font-weight: 650; }
+.control h3 { margin: 0; font-size: 1.05rem; }
+.envelope { display: block; width: 100%; background: #11191d; border: 1px solid #35474a; border-radius: 9px; margin: 1rem 0; touch-action: none; }
+.envelope[hidden] { display: none; }
+.envelope-grid { stroke: #304047; stroke-width: 1; }
+.envelope-area { fill: #7fd0ae; fill-opacity: .12; }
+.envelope-line { fill: none; stroke: #8ce2bf; stroke-width: 3; stroke-linejoin: round; }
+.envelope-handle { fill: #1a2e28; stroke: #a4f0cf; stroke-width: 3; cursor: grab; }
+.envelope[aria-disabled="true"] .envelope-handle { cursor: not-allowed; opacity: .48; }
+.envelope text { fill: #a7b9b8; font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.envelope-values { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
+.envelope-value { background: #252e34; border: 1px solid #3d4c50; border-radius: 8px; padding: .8rem; min-width: 0; }
+.envelope-value label { display: block; color: #b7c9c6; font-size: .8rem; }
+.envelope-value input { width: 100%; color: inherit; background: transparent; border: 0; font: inherit; font-size: 1.3rem; margin-top: .3rem; }
 output { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 input[type="range"] { width: 100%; accent-color: #7fd0ae; margin: 1rem 0 .25rem; }
 .range-labels { display: flex; justify-content: space-between; color: #aeb8bf; font-size: .8rem; }
@@ -38,4 +51,5 @@ input[type="range"] { width: 100%; accent-color: #7fd0ae; margin: 1rem 0 .25rem;
 @media (max-width: 600px) {
   main { padding: 1rem; }
   .ports { grid-template-columns: 1fr; gap: .4rem; }
+  .envelope-values { grid-template-columns: repeat(2, 1fr); }
 }

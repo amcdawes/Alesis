@@ -26,7 +26,7 @@ class LiveEditorService:
             raise ValueError("Select a MIDI output")
         connection = QS6Connection.open(input_name, output_name)
         self.connection = connection
-        self.live = ProvisionalProgramLiveSession(connection)
+        self.live = ProvisionalProgramLiveSession(connection, verify_writes=False)
         return {"model": connection.identity.model, "revision": connection.identity.revision}
 
     def _session(self):
@@ -53,6 +53,9 @@ class LiveEditorService:
         self._session().flush()
         return self.status()
 
+    def refresh(self):
+        return {"values": self._session().refresh()}
+
     def leave_live(self):
         self._session().leave_live()
         return self.status()
@@ -73,7 +76,7 @@ class LiveEditorService:
 
 
 _METHODS = frozenset(("ports", "connect", "status", "enter_live", "change",
-                      "flush", "leave_live", "disconnect"))
+                      "flush", "refresh", "leave_live", "disconnect"))
 
 
 def serve(source, destination, service=None):

@@ -37,7 +37,17 @@ class Device:
                 self.pending.append(bytes.fromhex("f0 00 00 0e 0e 02 00")
                                     + pack(self.raw) + b"\xf7")
         elif message[5] == 16:
-            self.raw[21] = message[-2] * 2
+            start = {
+                (0x44, 0): 89,
+                (0x4e, 0): 540,
+                (0x4e, 2): 547,
+                (0x4e, 4): 554,
+                (0x4e, 6): 561,
+            }[(message[6], message[8])]
+            shift = 10 * 8 + start
+            bits = int.from_bytes(self.raw, "little")
+            bits = (bits & ~(0x7f << shift)) | (message[-2] << shift)
+            self.raw[:] = bits.to_bytes(len(self.raw), "little")
 
     def receive(self, timeout):
         return self.pending.pop(0) if self.pending else None
@@ -66,26 +76,109 @@ def test_connect_and_live_edits_use_existing_api(device_service):
     assert values["values"]["Filter Cutoff"] == 38
     service.change(name="Filter Cutoff", value=20)
     service.change(name="Filter Cutoff", value=64)
+    service.change(name="Amp Attack", value=45)
     service.flush()
     edits = [message for message in device.sent if message[5] == 16]
-    assert len(edits) == 1
+    assert len(edits) == 2
     assert edits[0][-2] == 64
+    assert edits[1][-2] == 45
+    assert len([message for message in device.sent if message[5] == 3]) == 1
+    result = service.refresh()
+    assert result["values"]["Filter Cutoff"] == 64
+    assert result["values"]["Amp Attack"] == 45
+    assert len([message for message in device.sent if message[5] == 3]) == 2
     service.leave_live()
     service.disconnect()
     assert service.status()["connected"] is False
 
 
-def test_uncertain_readback_is_reported_and_further_edits_blocked(device_service):
+def test_refresh_failure_is_reported_and_further_edits_blocked(device_service):
     device, service = device_service
     service.connect(input_name="input", output_name="output")
     service.enter_live(approved=True, program_mode=True)
     service.change(name="Filter Cutoff", value=64)
     device.fail_readback = True
+    service.flush()
     with pytest.raises(Exception, match="Timed out"):
-        service.flush()
+        service.refresh()
     assert service.status()["uncertain"] is True
     with pytest.raises(RuntimeError):
         service.change(name="Filter Cutoff", value=20)
+    service.disconnect()
+
+
+def test_refresh_requires_pending_edits_to_be_flushed(device_service):
+    device, service = device_service
+    service.connect(input_name="input", output_name="output")
+    service.enter_live(approved=True, program_mode=True)
+    service.change(name="Filter Cutoff", value=64)
+    with pytest.raises(RuntimeError, match="pending"):
+        service.refresh()
+    assert len([message for message in device.sent if message[5] == 3]) == 1
+    service.flush()
+    assert service.refresh()["values"]["Filter Cutoff"] == 64
+    service.disconnect()
+
+
+@pytest.mark.parametrize(("name", "function", "pot"), [
+    ("Filter Cutoff", 0x44, 0),
+    ("Amp Attack", 0x4e, 0),
+    ("Amp Decay", 0x4e, 2),
+    ("Amp Sustain", 0x4e, 4),
+    ("Amp Release", 0x4e, 6),
+])
+def test_each_control_sends_without_readback_and_refreshes(device_service, name, function, pot):
+    device, service = device_service
+    service.connect(input_name="input", output_name="output")
+    service.enter_live(approved=True, program_mode=True)
+    service.change(name=name, value=64)
+    service.flush()
+    assert device.sent[-1][5:9] == bytes((0x10, function, 0, pot))
+    assert len([message for message in device.sent if message[5] == 3]) == 1
+    assert service.refresh()["values"][name] == 64
+    service.disconnect()
+
+
+def test_refresh_reads_external_changes(device_service):
+    device, service = device_service
+    service.connect(input_name="input", output_name="output")
+    service.enter_live(approved=True, program_mode=True)
+    device.raw[21] = 100
+    assert service.refresh()["values"]["Filter Cutoff"] == 50
+    service.disconnect()
+
+
+def test_protocol_refresh_returns_synth_values(device_service):
+    _, service = device_service
+    requests = [
+        {"id": 1, "method": "connect", "params": {"input_name": "input", "output_name": "output"}},
+        {"id": 2, "method": "enter_live", "params": {"approved": True, "program_mode": True}},
+        {"id": 3, "method": "refresh"},
+    ]
+    incoming = io.StringIO("\n".join(json.dumps(request) for request in requests) + "\n")
+    outgoing = io.StringIO()
+    serve(incoming, outgoing, service)
+    responses = [json.loads(line) for line in outgoing.getvalue().splitlines()]
+    assert all(response["ok"] for response in responses)
+    assert responses[2]["result"]["values"]["Filter Cutoff"] == 38
+
+
+def test_failed_send_reports_uncertainty(device_service):
+    device, service = device_service
+    service.connect(input_name="input", output_name="output")
+    service.enter_live(approved=True, program_mode=True)
+    original_send = device.send
+
+    def failed_send(message):
+        if message[5] == 16:
+            raise OSError("MIDI send failed")
+        original_send(message)
+
+    device.send = failed_send
+    service.change(name="Amp Release", value=64)
+    with pytest.raises(OSError, match="MIDI send failed"):
+        service.flush()
+    assert service.status()["uncertain"] is True
     service.disconnect()
 
 
