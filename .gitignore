@@ -5,3 +5,6 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+desktop/src-tauri/target/
+desktop/src-tauri/binaries/
+desktop/src-tauri/gen/schemas/

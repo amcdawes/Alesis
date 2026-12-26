@@ -8,6 +8,30 @@ The first release is focused on a live Program editor GUI. Program and Effects
 loading and saving remain planned for later, along with Effects live editing
 once verified.
 
+## Desktop live editor
+
+The macOS desktop editor is provisional and currently exposes only Sound 1
+Filter Cutoff on QS6 revision `0200`. The underlying live editing API was
+tested on hardware at 8 → 64 → 8; the GUI and the full value range have not
+been independently hardware-verified. Confirm the synth is in Program mode
+before entering Live mode. Changes affect the current Program Edit Buffer,
+not a stored User Slot; external changes can make the displayed value stale.
+Inspect the instrument if the application reports an uncertain state.
+
+To build a local unsigned macOS application, install Rust and the Tauri 2 CLI
+for your user, then from the repository root run:
+
+```sh
+cargo install tauri-cli --version '^2.0' --locked
+uv sync --extra desktop
+.venv/bin/python desktop/build.py
+```
+
+The build requires the macOS command-line developer tools. It packages the
+Python service using PyInstaller and creates the application under
+`desktop/src-tauri/target/release/bundle/macos/`. The service starts with the
+application; no separate Python installation is needed to run the bundled app.
+
 ## Python library
 
 The `alesis_qs6` package provides explicit MIDI input/output selection and read-only
