@@ -2,9 +2,9 @@
 
 ## 1. Product and scope
 
-Build a Python 3.10+ software layer for one local Alesis QS6 connected through a class-compliant USB-to-DIN MIDI interface. The first release is a librarian and patch editor: a standalone macOS-first desktop application, a separately runnable CLI, and a reusable Python API. The GUI, CLI, and API share the same operation and safety rules. Validate macOS first; Windows and Linux remain later supported targets.
+Build a Python 3.10+ software layer for one local Alesis QS6 connected through a class-compliant USB-to-DIN MIDI interface. The first release prioritizes a standalone macOS-first live Program editor backed by the reusable Python API. The librarian and CLI remain planned; all surfaces share the same operation and safety rules. Validate macOS first; Windows and Linux remain later supported targets.
 
-The first editor release supports loading a saved Program or Effects into the synth, editing the current state live, and saving the current state to a file. These are separate operations; offline parameter editing is not required. Saved data may also be inspected offline. Mix parameter editing is deferred. The editor exposes only controls that have passed hardware verification; unsupported fields remain raw and are not guessed or presented as editable.
+The first editor release focuses on live editing of the current Program. Loading and saving Programs and Effects remain planned for later, as does live Effects editing once verified. These are separate operations; offline parameter editing is not required. Saved data may also be inspected offline. Mix parameter editing is deferred. The editor exposes only controls supported by sufficient hardware verification; unsupported fields remain raw and are not guessed or presented as editable.
 
 The librarian handles MIDI and patch data, not audio capture, routing, playback, accounts, or cloud services. Its sources are the connected QS6, saved backups, safety copies, and external SysEx files. Use the terms in [GLOSSARY.md](./GLOSSARY.md): Programs, Effects, and Mixes are distinct; do not assume "patch" identifies a particular combination.
 
@@ -25,7 +25,7 @@ The current Teensy 3.2 MIDI interface passes short SysEx but corrupted longer lo
 
 Investigate the firmware and recovery path before flashing. Keep any firmware changes clearly separate from the application, with independent build instructions. A fix must preserve normal MIDI behavior and all three DIN input/output ports. Test long SysEx in both directions and simultaneous multi-port traffic for message corruption, loss, and cross-port mixing. Flash only with explicit approval.
 
-Begin hardware validation with synthetic loopback and read-only QS6 requests. Obtain separate approval before auditions, edit-buffer changes, or stored-slot writes. For first-release acceptance, demonstrate single-item read/write and a verified recovery workflow on real hardware; the user must explicitly approve any state-changing test and select its target.
+Begin hardware validation with synthetic loopback and read-only QS6 requests. Obtain separate approval before auditions, edit-buffer changes, or stored-slot writes. For first-release acceptance, demonstrate supported live Program edits and read-back on real hardware; the user must explicitly approve any state-changing test and select its target. Single-item writes and recovery are later librarian acceptance requirements.
 
 ## 3. Architecture and connection
 
@@ -51,7 +51,7 @@ Begin hardware validation with synthetic loopback and read-only QS6 requests. Ob
 
 ### 4.2 Full Backup and storage
 
-Full 357-item Backup and manifest-backed restore are deferred from the first editor release. The first release supports single-item read, save, import, and restore of individually valid `.syx` dumps.
+Full 357-item Backup, manifest-backed restore, and single-item `.syx` loading and saving are deferred from the first live-editor release.
 
 One Full Backup captures all 128 user Programs, 128 user Effects, 100 user Mixes, and Global Settings. Store the result in a user-selected persistent backup folder as a portable dated directory containing separate standard `.syx` files plus a JSON manifest. The manifest identifies the contents, source details, completion state, and integrity information; it must not require an application database.
 
@@ -74,9 +74,9 @@ Show progress and allow cancellation between slots. Warn the user not to change 
 
 ## 5. Desktop experience
 
-The first GUI is a practical cross-platform patch editor and librarian, not a recreation of the physical panel. The initial release is delivered with Tauri and a modern web UI, with macOS first. Tkinter remains only an exploratory/debugging tool and is not the production GUI.
+The first GUI is a practical live Program editor, not a recreation of the physical panel. The initial release is delivered with Tauri and a modern web UI, with macOS first. Tkinter remains only an exploratory/debugging tool and is not the production GUI. Librarian functionality follows later.
 
-The editor presents a dense page with a common/Program section, four clearly labeled sound sections, and an Effects section. It also provides librarian browsing for Programs, Effects, Mixes, Global Settings, safety copies, and external `.syx` files. Tags, favorites, setlists, and a Mix parameter editor are deferred.
+The longer-term editor presents a dense page with a common/Program section, four clearly labeled sound sections, and an Effects section, plus librarian browsing for Programs, Effects, Mixes, Global Settings, safety copies, and external `.syx` files. The first GUI need only expose supported live Program controls. Tags, favorites, setlists, and a Mix parameter editor are deferred.
 
 The agreed starting direction is:
 
@@ -185,6 +185,6 @@ Before exposing a control, verify its function, page, pot, range, and actual cur
 
 Automated tests use simulated MIDI devices by default and cover framing, packing, timeouts, malformed and unsupported input, incomplete backups, safety-copy failures, cancellation, source changes after approval, read-back mismatch, and per-slot results. Hardware tests are opt-in and follow the approval boundaries above.
 
-First-release acceptance includes loading saved Programs and Effects into the synth, verified live editing of their current state, saving that state to new `.syx` files, single-item `.syx` backup/import/restore safeguards, Global Settings read/write where supported, accessible desktop workflows, CLI/API parity, and approved real-hardware write/read-back tests. Full 357-item backup and complete multi-item restore are later acceptance milestones. Long SysEx and multi-port interface tests must pass before relying on the interface.
+First-release acceptance includes an accessible live Program editor, explicit Live-mode entry and exit, verified supported controls, read-back and uncertainty reporting, and approved real-hardware tests. Program and Effects load/save, live Effects editing, librarian safeguards, CLI parity, full backup, and restore remain later milestones. Long SysEx and multi-port interface tests must pass before relying on the interface.
 
 Still to investigate: the installed Teensy firmware and recovery options; exact hardware behavior and name encoding; remaining Program and Effects parameter mappings, ranges, and physical units; Global and Effects layout discrepancies; Tauri/Python service packaging; full backup and manifest implementation; detailed Mix editor behavior; MCP behavior; and Windows/Linux validation and distribution.
