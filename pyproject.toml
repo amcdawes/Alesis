@@ -20,6 +20,9 @@ qs6-gui = "qs6.gui:main"
 test = [
   "pytest>=8,<10",
 ]
+desktop = [
+  "pyinstaller>=6,<7",
+]
 
 [tool.setuptools.packages.find]
 include = ["alesis_qs6*", "qs6*"]

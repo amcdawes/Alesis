@@ -1,0 +1,41 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #101318;
+  color: #edf0f2;
+  font-size: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 860px; margin: auto; padding: 2rem; }
+header { margin-bottom: 1.75rem; }
+h1 { margin: .2rem 0 .45rem; font-size: 2rem; letter-spacing: -.03em; }
+h2 { margin: .2rem 0 0; font-size: 1.25rem; }
+p { line-height: 1.5; }
+header p:last-child, .muted, .footer { color: #aeb8bf; }
+.eyebrow { color: #8bcdb7; font-size: .73rem; font-weight: 700; letter-spacing: .14em; margin: 0; }
+section { background: #1b2027; border: 1px solid #343d46; border-radius: 12px; padding: 1.4rem; margin-bottom: 1rem; }
+.section-title, .control-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.badge { border: 1px solid #52616a; color: #d3dce0; border-radius: 999px; padding: .3rem .7rem; font-size: .78rem; white-space: nowrap; }
+.badge.active { border-color: #69c5a4; color: #9ce4c8; }
+.ports { display: grid; grid-template-columns: 7rem 1fr; gap: .8rem 1rem; align-items: center; margin: 1.25rem 0; }
+select, button { font: inherit; color: inherit; background: #29323b; border: 1px solid #53616a; border-radius: 6px; padding: .6rem .8rem; }
+button { cursor: pointer; }
+button.primary { background: #7fd0ae; border-color: #7fd0ae; color: #10251c; font-weight: 700; }
+button:disabled, select:disabled, input:disabled { opacity: .48; cursor: not-allowed; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #a4e7cd; outline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .9rem 0; }
+.confirmation { display: flex; gap: .6rem; align-items: baseline; }
+.control { border-top: 1px solid #3b4650; margin-top: 1.3rem; padding-top: 1.1rem; }
+.control-heading label { font-weight: 650; }
+output { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: #7fd0ae; margin: 1rem 0 .25rem; }
+.range-labels { display: flex; justify-content: space-between; color: #aeb8bf; font-size: .8rem; }
+.note { color: #e4c990; font-size: .9rem; }
+#status { padding: .9rem 1rem; border-left: 3px solid #7fd0ae; background: #212a2b; white-space: pre-wrap; }
+#status.error { border-color: #f0a8a2; background: #372525; }
+.footer { font-size: .85rem; }
+@media (max-width: 600px) {
+  main { padding: 1rem; }
+  .ports { grid-template-columns: 1fr; gap: .4rem; }
+}

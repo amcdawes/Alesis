@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Alesis QS6",
+  "version": "0.1.0",
+  "identifier": "org.alesisqs6.editor",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{
+      "title": "Alesis QS6",
+      "width": 900,
+      "height": 700,
+      "minWidth": 640,
+      "minHeight": 540
+    }],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "externalBin": ["binaries/alesis-qs6-service"],
+    "icon": []
+  }
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alesis QS6</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">ALESIS QS6</p>
+        <h1>Live Program editor</h1>
+        <p>Edit the current Program on your connected synth.</p>
+      </header>
+
+      <section aria-labelledby="connection-heading">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">01 / CONNECTION</p>
+            <h2 id="connection-heading">MIDI connection</h2>
+          </div>
+          <span id="connection-state" class="badge">Disconnected</span>
+        </div>
+        <div class="ports">
+          <label for="midi-input">MIDI input</label>
+          <select id="midi-input"><option value="">Select input</option></select>
+          <label for="midi-output">MIDI output</label>
+          <select id="midi-output"><option value="">Select output</option></select>
+        </div>
+        <div class="actions">
+          <button id="refresh" type="button">Refresh ports</button>
+          <button id="connect" class="primary" type="button">Connect</button>
+        </div>
+        <p id="identity" class="muted">No synth connected.</p>
+      </section>
+
+      <section aria-labelledby="editor-heading">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">02 / CURRENT PROGRAM</p>
+            <h2 id="editor-heading">Sound 1</h2>
+          </div>
+          <span id="live-state" class="badge">Live mode off</span>
+        </div>
+        <p>Live edits change the Program Edit Buffer, not a stored User Slot.
+          External changes can make the displayed values stale.</p>
+        <label class="confirmation">
+          <input id="program-mode" type="checkbox">
+          I have confirmed the synth is in Program mode.
+        </label>
+        <div class="actions">
+          <button id="enter-live" class="primary" type="button" disabled>Enter Live mode</button>
+          <button id="leave-live" type="button" disabled>Leave Live mode</button>
+        </div>
+        <div class="control">
+          <div class="control-heading">
+            <label for="cutoff">Filter Cutoff</label>
+            <output id="cutoff-value" for="cutoff">--</output>
+          </div>
+          <input id="cutoff" type="range" min="0" max="99" step="1" value="0" disabled>
+          <div class="range-labels"><span>0</span><span>99</span></div>
+        </div>
+        <p class="note">Provisional: only Filter Cutoff 8 to 64 and back was
+          observed using the live editing API on QS6 revision 0200. Read-back
+          decoding across the full range is not independently established.</p>
+      </section>
+
+      <div id="status" role="status" aria-live="polite">Starting local service...</div>
+      <p class="footer">Program and Effects load/save and Effects editing are not included yet.</p>
+    </main>
+  </body>
+</html>
