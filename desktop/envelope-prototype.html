@@ -1,0 +1,215 @@
+<!doctype html>
+<!-- Prototype: three Sound 1 envelope layouts, selected with ?variant=A, B, or C. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Envelope layout prototypes</title>
+  <link rel="stylesheet" href="ui/style.css">
+  <style>
+    body { padding-bottom: 6rem; }
+    main { max-width: 1040px; }
+    .demo { color: #e4c990; font-size: .85rem; }
+    .connection { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+    .connection p { margin: .25rem 0; }
+    .intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+    .intro p { margin: .4rem 0 0; }
+    .graph { width: 100%; display: block; background: #11191d; border: 1px solid #35474a; border-radius: 9px; margin: 1rem 0; }
+    .graph .grid { stroke: #304047; stroke-width: 1; }
+    .graph .area { fill: #7fd0ae; fill-opacity: .12; }
+    .graph .line { fill: none; stroke: #8ce2bf; stroke-width: 3; stroke-linejoin: round; }
+    .graph .handle { fill: #1a2e28; stroke: #a4f0cf; stroke-width: 3; }
+    .graph .draggable { cursor: grab; }
+    .graph text { fill: #a7b9b8; font-size: 11px; font-family: inherit; }
+    .values { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
+    .value-card { background: #252e34; border: 1px solid #3d4c50; border-radius: 8px; padding: .8rem; }
+    .value-card label { display: block; font-size: .8rem; color: #b7c9c6; }
+    .value-card input[type=number] { width: 4.5rem; color: #eef7f3; background: transparent; border: 0; font: 600 1.4rem inherit; font-size: 1.4rem; margin-top: .3rem; }
+    .side-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 1.2rem; align-items: stretch; }
+    .side-layout .graph { margin: 0; height: 100%; min-height: 240px; }
+    .faders { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; text-align: center; background: #151d21; border-radius: 8px; padding: 1rem .5rem; }
+    .fader { display: flex; flex-direction: column; align-items: center; gap: .5rem; min-width: 0; }
+    .fader label { font-size: .75rem; color: #b7c9c6; }
+    .fader input { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 150px; margin: 0; }
+    .fader output { font-size: 1rem; }
+    .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
+    .stage { background: #151d21; border-top: 3px solid #7fd0ae; padding: .9rem; border-radius: 6px; min-width: 0; }
+    .stage-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+    .stage-heading label { font-weight: 650; }
+    .stage-heading output { font-size: 1.1rem; }
+    .stage p { min-height: 3em; font-size: .75rem; color: #aeb8bf; }
+    .stage input { margin-top: .3rem; }
+    .switcher { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .55rem; background: #e5f4ed; color: #14251e; padding: .5rem; border-radius: 999px; box-shadow: 0 8px 30px #0009; z-index: 3; white-space: nowrap; }
+    .switcher button { background: transparent; color: inherit; border: 0; padding: .45rem .7rem; }
+    .switcher button[aria-current=true] { background: #17684d; color: white; border-radius: 999px; }
+    .switcher strong { font-size: .75rem; padding-left: .5rem; }
+    @media (max-width: 700px) {
+      .side-layout { grid-template-columns: 1fr; }
+      .values, .stages { grid-template-columns: repeat(2, 1fr); }
+      .switcher strong { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">ALESIS QS6 · DESIGN PROTOTYPE</p>
+      <h1>Live Program editor</h1>
+      <p>Three ways to edit the Sound 1 amp envelope.</p>
+    </header>
+    <section class="connection" aria-label="Example connection">
+      <div><p class="eyebrow">01 / CONNECTION</p><p><strong>MIDI 3x3 Port 1</strong> · QS6 revision 0200</p></div>
+      <span class="badge active">Example · Live mode</span>
+    </section>
+    <section>
+      <div class="intro">
+        <div><p class="eyebrow">02 / CURRENT PROGRAM</p><h2>Sound 1 · Amp envelope</h2><p id="variant-description" class="muted"></p></div>
+        <span class="badge">Filter Cutoff 45</span>
+      </div>
+      <p class="demo"><strong>Illustration only:</strong> The synth’s actual time scaling and curve shape are not yet established. This mockup uses sample values and does not send MIDI.</p>
+      <div id="variant"></div>
+    </section>
+  </main>
+  <nav class="switcher" aria-label="Prototype options">
+    <strong>DESIGN OPTIONS</strong>
+    <button type="button" id="previous" aria-label="Previous option">←</button>
+    <button type="button" data-variant="A">A · Drag</button>
+    <button type="button" data-variant="B">B · Faders</button>
+    <button type="button" data-variant="C">C · Stages</button>
+    <button type="button" id="next" aria-label="Next option">→</button>
+  </nav>
+  <script>
+    "use strict";
+    const state = { attack: 25, decay: 42, sustain: 55, release: 35 };
+    const labels = { attack: "Attack", decay: "Decay", sustain: "Sustain", release: "Release" };
+    const descriptions = {
+      A: "Drag the points on the graph or enter values below.",
+      B: "Keep the whole envelope visible while adjusting four faders.",
+      C: "Work through each envelope stage in a separate panel.",
+    };
+    const keys = Object.keys(state);
+    const chosen = new URLSearchParams(location.search).get("variant");
+    let variant = ["A", "B", "C"].includes(chosen) ? chosen : "A";
+    let dragging = null;
+    const host = document.getElementById("variant");
+
+    function graph(draggable = false) {
+      return `<svg id="preview-graph" class="graph" viewBox="0 0 540 250" role="img" aria-label="Illustrative amp envelope graph">
+        <defs><pattern id="grid" width="50" height="41" patternUnits="userSpaceOnUse"><path d="M 50 0 L 0 0 0 41" fill="none" class="grid"/></pattern></defs>
+        <rect x="36" y="35" width="470" height="176" fill="url(#grid)"/>
+        <path id="area" class="area"/><path id="line" class="line"/>
+        <line id="note-off" class="grid" y1="35" y2="211" stroke-dasharray="4 4"/>
+        <circle id="point-attack" class="handle ${draggable ? "draggable" : ""}" r="7" ${draggable ? 'data-drag="attack"' : ""}/>
+        <circle id="point-decay" class="handle ${draggable ? "draggable" : ""}" r="7" ${draggable ? 'data-drag="decay"' : ""}/>
+        <circle id="point-release" class="handle ${draggable ? "draggable" : ""}" r="7" ${draggable ? 'data-drag="release"' : ""}/>
+        <text x="36" y="233">NOTE ON</text><text id="note-off-label" y="233" text-anchor="middle">NOTE OFF</text>
+      </svg>`;
+    }
+
+    function numericControls() {
+      return `<div class="values">${keys.map(key => `<div class="value-card">
+        <label for="${key}">${labels[key]}</label><input id="${key}" data-key="${key}" type="number" min="0" max="99">
+      </div>`).join("")}</div>`;
+    }
+
+    function faderControls() {
+      return `<div class="faders">${keys.map(key => `<div class="fader">
+        <label for="${key}">${labels[key]}</label><output data-value="${key}"></output>
+        <input id="${key}" data-key="${key}" type="range" min="0" max="99">
+      </div>`).join("")}</div>`;
+    }
+
+    function stageControls() {
+      const help = { attack: "Rise to peak", decay: "Fall from peak", sustain: "Level while held", release: "Fade after note off" };
+      return `<div class="stages">${keys.map(key => `<div class="stage">
+        <div class="stage-heading"><label for="${key}">${labels[key]}</label><output data-value="${key}"></output></div>
+        <p>${help[key]}</p><input id="${key}" data-key="${key}" type="range" min="0" max="99">
+      </div>`).join("")}</div>`;
+    }
+
+    function render() {
+      document.getElementById("variant-description").textContent = descriptions[variant];
+      if (variant === "A") host.innerHTML = graph(true) + numericControls();
+      if (variant === "B") host.innerHTML = `<div class="side-layout">${graph()}${faderControls()}</div>`;
+      if (variant === "C") host.innerHTML = graph() + stageControls();
+      document.querySelectorAll("[data-variant]").forEach(button => {
+        button.setAttribute("aria-current", String(button.dataset.variant === variant));
+      });
+      sync();
+    }
+
+    function sync() {
+      host.querySelectorAll("[data-key]").forEach(input => { input.value = state[input.dataset.key]; });
+      host.querySelectorAll("[data-value]").forEach(output => { output.textContent = state[output.dataset.value]; });
+      const attackX = 66 + state.attack * .9;
+      const decayX = attackX + 35 + state.decay * .9;
+      const sustainY = 210 - state.sustain * 165 / 99;
+      const releaseX = decayX + 100 + 30 + state.release * .9;
+      const noteOffX = decayX + 100;
+      const points = `36,210 ${attackX},45 ${decayX},${sustainY} ${decayX + 100},${sustainY} ${releaseX},210`;
+      document.getElementById("line").setAttribute("d", `M ${points.replaceAll(" ", " L ")}`);
+      document.getElementById("area").setAttribute("d", `M ${points.replaceAll(" ", " L ")} Z`);
+      document.getElementById("note-off").setAttribute("x1", noteOffX);
+      document.getElementById("note-off").setAttribute("x2", noteOffX);
+      document.getElementById("note-off-label").setAttribute("x", noteOffX);
+      for (const [name, x, y] of [["attack", attackX, 45], ["decay", decayX, sustainY], ["release", releaseX, 210]]) {
+        const point = document.getElementById(`point-${name}`);
+        point.setAttribute("cx", x);
+        point.setAttribute("cy", y);
+      }
+    }
+
+    function selectVariant(next) {
+      variant = next;
+      const url = new URL(location.href);
+      url.searchParams.set("variant", variant);
+      history.replaceState(null, "", url);
+      render();
+    }
+
+    function cycle(direction) {
+      const variants = ["A", "B", "C"];
+      selectVariant(variants[(variants.indexOf(variant) + direction + variants.length) % variants.length]);
+    }
+
+    host.addEventListener("input", event => {
+      const key = event.target.dataset.key;
+      if (key && event.target.value !== "") {
+        state[key] = Math.max(0, Math.min(99, Number(event.target.value)));
+        sync();
+      }
+    });
+    host.addEventListener("pointerdown", event => {
+      if (event.target.dataset.drag) {
+        dragging = event.target.dataset.drag;
+        event.preventDefault();
+      }
+    });
+    window.addEventListener("pointermove", event => {
+      if (!dragging) return;
+      const svg = document.getElementById("preview-graph");
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const attackX = 66 + state.attack * .9;
+      const decayX = attackX + 35 + state.decay * .9;
+      const clamp = value => Math.max(0, Math.min(99, Math.round(value)));
+      if (dragging === "attack") state.attack = clamp((point.x - 66) / .9);
+      if (dragging === "decay") {
+        state.decay = clamp((point.x - attackX - 35) / .9);
+        state.sustain = clamp((210 - point.y) * 99 / 165);
+      }
+      if (dragging === "release") state.release = clamp((point.x - decayX - 130) / .9);
+      sync();
+    });
+    window.addEventListener("pointerup", () => { dragging = null; });
+    document.querySelectorAll("[data-variant]").forEach(button => button.addEventListener("click", () => selectVariant(button.dataset.variant)));
+    document.getElementById("previous").addEventListener("click", () => cycle(-1));
+    document.getElementById("next").addEventListener("click", () => cycle(1));
+    window.addEventListener("keydown", event => {
+      if (event.target.matches("input, textarea, [contenteditable=true]")) return;
+      if (event.key === "ArrowLeft") cycle(-1);
+      if (event.key === "ArrowRight") cycle(1);
+    });
+    render();
+  </script>
+</body>
+</html>
