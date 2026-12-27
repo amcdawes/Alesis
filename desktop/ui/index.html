@@ -53,18 +53,65 @@
         <div class="actions">
           <button id="enter-live" class="primary" type="button" disabled>Enter Live mode</button>
           <button id="leave-live" type="button" disabled>Leave Live mode</button>
+          <button id="refresh-values" type="button" disabled>Refresh from synth</button>
         </div>
         <div class="control">
           <div class="control-heading">
             <label for="cutoff">Filter Cutoff</label>
             <output id="cutoff-value" for="cutoff">--</output>
           </div>
-          <input id="cutoff" type="range" min="0" max="99" step="1" value="0" disabled>
+          <input id="cutoff" data-control="Filter Cutoff" type="range" min="0" max="99" step="1" value="0" disabled>
           <div class="range-labels"><span>0</span><span>99</span></div>
         </div>
+        <div class="control">
+          <h3>Amp envelope</h3>
+          <p class="muted">Drag the points or enter values. The graph is schematic;
+            actual timing and curve shape are not yet established.</p>
+          <p id="envelope-placeholder" class="muted">Enter Live mode to show the current envelope.</p>
+          <svg id="envelope" class="envelope" viewBox="0 0 540 250" aria-hidden="true" hidden>
+            <defs>
+              <pattern id="envelope-grid" width="50" height="41" patternUnits="userSpaceOnUse">
+                <path d="M 50 0 L 0 0 0 41" fill="none" class="envelope-grid"/>
+              </pattern>
+            </defs>
+            <rect x="36" y="35" width="470" height="176" fill="url(#envelope-grid)"/>
+            <path id="envelope-area" class="envelope-area"/>
+            <path id="envelope-line" class="envelope-line"/>
+            <line id="envelope-note-off" class="envelope-grid" y1="35" y2="211" stroke-dasharray="4 4"/>
+            <circle id="envelope-attack" class="envelope-handle" data-envelope-handle="attack" r="8"/>
+            <circle id="envelope-decay" class="envelope-handle" data-envelope-handle="decay" r="8"/>
+            <circle id="envelope-sustain" class="envelope-handle" data-envelope-handle="sustain" r="8"/>
+            <circle id="envelope-release" class="envelope-handle" data-envelope-handle="release" r="8"/>
+            <text x="36" y="233">NOTE ON</text>
+            <text id="envelope-note-off-label" y="233" text-anchor="middle">NOTE OFF</text>
+          </svg>
+          <div class="envelope-values">
+            <div class="envelope-value">
+              <label for="amp-attack">Amp Attack</label>
+              <input id="amp-attack" data-control="Amp Attack" type="number" min="0" max="99" step="1" value="0" disabled>
+              <output id="amp-attack-value" for="amp-attack" hidden>--</output>
+            </div>
+            <div class="envelope-value">
+              <label for="amp-decay">Amp Decay</label>
+              <input id="amp-decay" data-control="Amp Decay" type="number" min="0" max="99" step="1" value="0" disabled>
+              <output id="amp-decay-value" for="amp-decay" hidden>--</output>
+            </div>
+            <div class="envelope-value">
+              <label for="amp-sustain">Amp Sustain</label>
+              <input id="amp-sustain" data-control="Amp Sustain" type="number" min="0" max="99" step="1" value="0" disabled>
+              <output id="amp-sustain-value" for="amp-sustain" hidden>--</output>
+            </div>
+            <div class="envelope-value">
+              <label for="amp-release">Amp Release</label>
+              <input id="amp-release" data-control="Amp Release" type="number" min="0" max="99" step="1" value="0" disabled>
+              <output id="amp-release-value" for="amp-release" hidden>--</output>
+            </div>
+          </div>
+        </div>
         <p class="note">Provisional: only Filter Cutoff 8 to 64 and back was
-          observed using the live editing API on QS6 revision 0200. Read-back
-          decoding across the full range is not independently established.</p>
+          observed using the live editing API on QS6 revision 0200. The Amp
+          controls and full-range decoding need further hardware verification.
+          Sent edits are not read back automatically.</p>
       </section>
 
       <div id="status" role="status" aria-live="polite">Starting local service...</div>

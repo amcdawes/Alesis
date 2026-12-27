@@ -10,13 +10,21 @@ once verified.
 
 ## Desktop live editor
 
-The macOS desktop editor is provisional and currently exposes only Sound 1
-Filter Cutoff on QS6 revision `0200`. The underlying live editing API was
-tested on hardware at 8 → 64 → 8; the GUI and the full value range have not
-been independently hardware-verified. Confirm the synth is in Program mode
-before entering Live mode. Changes affect the current Program Edit Buffer,
-not a stored User Slot; external changes can make the displayed value stale.
-Inspect the instrument if the application reports an uncertain state.
+The provisional macOS desktop editor exposes Sound 1 Filter Cutoff and Amp
+Attack, Decay, Sustain, and Release on QS6 revision `0200`. Filter Cutoff was
+tested through the live editing API at 8 → 64 → 8; the Amp controls and
+full-range decoding need further hardware verification. Confirm the synth is in
+Program mode before entering Live mode. Changes affect the current Program Edit
+Buffer, not a stored User Slot.
+
+The editor assumes each successfully sent edit took effect; it does not read
+back after each change. **Refresh from synth** reads the current Program Edit
+Buffer and updates the controls. External changes or lost edits can make
+displayed values stale until refresh. Inspect the instrument if the application
+reports an uncertain state.
+
+The Amp envelope can be edited by dragging its graph or entering raw values.
+The graph is schematic: exact timing and curve shape are not yet established.
 
 To build a local unsigned macOS application, install Rust and the Tauri 2 CLI
 for your user, then from the repository root run:
@@ -172,13 +180,19 @@ flush. Only one Live session can own a connection at a time; call `leave_live()`
 before entering another session. Changes queued while a read-back is in progress
 are retained and sent only after that read-back succeeds, unless Live mode is
 leaving, in which case unsent changes are discarded. An in-flight edit completes
-read-back before ownership is released. Each send uses a
+read-back before ownership is released. By default, each send uses a
 direct Program edit, then reads the Program Edit Buffer and compares the target value and non-target bits
 before sending the next. There is
 no slot argument or stored-slot write. Disconnect, mismatch, malformed data,
 or timeout stops the queue, raises an error, and latches uncertainty on the
 connection. Inspect the instrument and independently recover its state before
 reconnecting; reconnecting does not itself recover the instrument.
+
+For applications that prefer unverified live sends, construct the session with
+`verify_writes=False`. Flushing then sends coalesced edits without a dump or
+read-back comparison; `refresh()` explicitly reads the current values after
+pending edits have been flushed. A successful send does not prove that the synth
+applied the edit. The default remains `verify_writes=True`.
 
 The proposed decoder interprets the recorded seven-bit ranges, numbered from
 the start of the unpacked Sound 1 block, least-significant bit first:
