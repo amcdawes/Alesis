@@ -88,10 +88,12 @@ for (let sound = 1; sound <= 4; sound++) {
       `<section class="envelope" aria-label="Sound ${sound} ${name} envelope">
         <h3>${name} envelope</h3>
         <svg class="graph" viewBox="0 0 200 70" aria-hidden="true">
-          <path class="area"></path><path class="line"></path>
-          <line class="note-off" y1="8" y2="59"></line>
-          ${["attack", "decay-sustain", "release"].map((stage) =>
-            `<g data-handle="${stage}"><circle class="hit" r="8"></circle><circle class="handle" r="2.6"></circle></g>`).join("")}
+          <g class="curve" transform="translate(-9.5 -6.5) scale(1.25)">
+            <path class="area"></path><path class="line"></path>
+            <line class="note-off" y1="8" y2="59"></line>
+            ${["attack", "decay-sustain", "release"].map((stage) =>
+              `<g data-handle="${stage}"><circle class="hit" r="8"></circle><circle class="handle" r="2.08"></circle></g>`).join("")}
+          </g>
         </svg>
         <div class="values">${stages.map((stage, index) =>
           `<label title="${stage}">${stage[0].toUpperCase()}<input aria-label="Sound ${sound} ${name} ${stage}" data-stage="${stage}" type="number" min="0" max="99" value="${values[index]}"></label>`).join("")}</div>
@@ -136,7 +138,7 @@ for (const panel of document.querySelectorAll(".envelope")) {
   });
   graph.addEventListener("pointermove", (event) => {
     if (!dragging) return;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(graph.getScreenCTM().inverse());
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(panel.querySelector(".curve").getScreenCTM().inverse());
     const input = (stage) => panel.querySelector(`[data-stage="${stage}"]`);
     const attackX = 20 + Number(input("attack").value) * .35;
     const decayX = attackX + 10 + Number(input("decay").value) * .35;
