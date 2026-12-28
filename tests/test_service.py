@@ -43,8 +43,22 @@ class Device:
                 (0x4e, 2): 547,
                 (0x4e, 4): 554,
                 (0x4e, 6): 561,
-            }[(message[6], message[8])]
-            shift = 10 * 8 + start
+                (0x41, 0): 14,
+                (0x42, 0): 26,
+                (0x49, 2): 295,
+                (0x4a, 2): 337,
+                (0x4b, 2): 379,
+                (0x4c, 0): 418,
+                (0x4c, 2): 425,
+                (0x4c, 4): 432,
+                (0x4c, 6): 439,
+                (0x4d, 0): 479,
+                (0x4d, 2): 486,
+                (0x4d, 4): 493,
+                (0x4d, 6): 500,
+            }[(message[6], message[8] & 6)]
+            sound = message[7] >> 5
+            shift = (10 + 85 * sound) * 8 + start
             bits = int.from_bytes(self.raw, "little")
             bits = (bits & ~(0x7f << shift)) | (message[-2] << shift)
             self.raw[:] = bits.to_bytes(len(self.raw), "little")
@@ -145,6 +159,90 @@ def test_refresh_reads_external_changes(device_service):
     service.enter_live(approved=True, program_mode=True)
     device.raw[21] = 100
     assert service.refresh()["values"]["Filter Cutoff"] == 50
+    service.disconnect()
+
+
+def test_experimental_controls_require_opt_in_and_target_selected_keyboard_sound(device_service):
+    device, service = device_service
+    device.raw[10 + 2 * 85] = 1  # Sound 3 uses the incompatible drum layout.
+    service.connect(input_name="input", output_name="output")
+    values = service.enter_live(approved=True, program_mode=True)["values"]
+    assert "Sound 2 Filter Cutoff" not in values
+    with pytest.raises(ValueError, match="Unsupported"):
+        service.change(name="Sound 2 Filter Cutoff", value=64)
+    service.leave_live()
+
+    values = service.enter_live(approved=True, program_mode=True, experimental=True)["values"]
+    assert values["Sound 2 Filter Cutoff"] == 0
+    assert values["Sound 4 Pitch Decay"] == 0
+    assert not any(name.startswith("Sound 3 ") for name in values)
+    service.change(name="Sound 2 Filter Cutoff", value=64)
+    service.change(name="Sound 4 Pitch Decay", value=100)
+    service.change(name="Sound Volume", value=57)
+    service.flush()
+    edits = [message for message in device.sent if message[5] == 16]
+    assert [message[6:10] for message in edits] == [
+        bytes((0x44, 0x20, 0, 64)),
+        bytes((0x4c, 0x60, 2, 100)),
+        bytes((0x41, 0, 0, 57)),
+    ]
+    values = service.refresh()["values"]
+    assert values["Sound 2 Filter Cutoff"] == 64
+    assert values["Sound 4 Pitch Decay"] == 100
+    assert values["Sound Volume"] == 57
+    with pytest.raises(ValueError, match="Unsupported"):
+        service.change(name="Sound 3 Filter Cutoff", value=10)
+    with pytest.raises(ValueError, match="0 to 99"):
+        service.change(name="Sound Volume", value=100)
+    service.disconnect()
+
+
+def test_experimental_invalid_decoded_values_are_not_editable(device_service):
+    device, service = device_service
+    device.raw[11] = 0xc0
+    device.raw[12] = 0x1f  # Sound 1 volume is 127, outside its documented range.
+    service.connect(input_name="input", output_name="output")
+    values = service.enter_live(approved=True, program_mode=True, experimental=True)["values"]
+    assert "Sound Volume" not in values
+    with pytest.raises(ValueError, match="Unsupported"):
+        service.change(name="Sound Volume", value=10)
+    service.disconnect()
+
+
+@pytest.mark.parametrize("sound", [1, 2, 3, 4])
+@pytest.mark.parametrize(("name", "function", "pot", "start"), [
+    ("Filter Cutoff", 4, 0, 89),
+    ("Amp Attack", 14, 0, 540),
+    ("Amp Decay", 14, 1, 547),
+    ("Amp Sustain", 14, 2, 554),
+    ("Amp Release", 14, 3, 561),
+    ("Sound Volume", 1, 0, 14),
+    ("Effects Level", 2, 0, 26),
+    ("Pitch LFO Speed", 9, 1, 295),
+    ("Filter LFO Speed", 10, 1, 337),
+    ("Amp LFO Speed", 11, 1, 379),
+    ("Pitch Attack", 12, 0, 418),
+    ("Pitch Decay", 12, 1, 425),
+    ("Pitch Sustain", 12, 2, 432),
+    ("Pitch Release", 12, 3, 439),
+    ("Filter Attack", 13, 0, 479),
+    ("Filter Decay", 13, 1, 486),
+    ("Filter Sustain", 13, 2, 493),
+    ("Filter Release", 13, 3, 500),
+])
+def test_experimental_documented_control_targets(device_service, sound, name, function, pot, start):
+    device, service = device_service
+    service.connect(input_name="input", output_name="output")
+    key = name if sound == 1 else f"Sound {sound} {name}"
+    service.enter_live(approved=True, program_mode=True, experimental=True)
+    original = int.from_bytes(device.raw, "little")
+    service.change(name=key, value=64)
+    service.flush()
+    message = device.sent[-1]
+    assert message[5:10] == bytes((0x10, 0x40 | function, (sound - 1) << 5, pot << 1, 64))
+    changed = original ^ int.from_bytes(device.raw, "little")
+    assert changed & ~(0x7f << ((10 + (sound - 1) * 85) * 8 + start)) == 0
+    assert service.refresh()["values"][key] == 64
     service.disconnect()
 
 

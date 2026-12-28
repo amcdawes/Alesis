@@ -40,9 +40,11 @@ class LiveEditorService:
                 "live": bool(live and live.controls),
                 "uncertain": bool(live and live.uncertain)}
 
-    def enter_live(self, *, approved=False, program_mode=False):
+    def enter_live(self, *, approved=False, program_mode=False, experimental=False):
         live = self._session()
-        values = live.enter_live(approved=approved, program_mode=program_mode)
+        values = live.enter_live(
+            approved=approved, program_mode=program_mode, experimental=experimental
+        )
         return {"values": values, "controls": list(live.controls), "provisional": True}
 
     def change(self, *, name, value):
