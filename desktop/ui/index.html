@@ -40,7 +40,7 @@
         <div class="section-title">
           <div>
             <p class="eyebrow">02 / CURRENT PROGRAM</p>
-            <h2 id="editor-heading">Sound 1</h2>
+            <h2 id="editor-heading">Program controls</h2>
           </div>
           <span id="live-state" class="badge">Live mode off</span>
         </div>
@@ -50,10 +50,23 @@
           <input id="program-mode" type="checkbox">
           I have confirmed the synth is in Program mode.
         </label>
+        <label class="confirmation">
+          <input id="experimental" type="checkbox">
+          Enable experimental controls for testing (unverified mappings and values).
+        </label>
+        <p class="note">Experimental controls may edit a different parameter than intended.
+          Test only an expendable Program Edit Buffer; do not store changes you want to discard.</p>
         <div class="actions">
           <button id="enter-live" class="primary" type="button" disabled>Enter Live mode</button>
           <button id="leave-live" type="button" disabled>Leave Live mode</button>
           <button id="refresh-values" type="button" disabled>Refresh from synth</button>
+        </div>
+        <div id="experimental-selection" class="ports" hidden>
+          <label for="sound-select">Keyboard sound</label>
+          <select id="sound-select" disabled>
+            <option value="1">Sound 1</option><option value="2">Sound 2</option>
+            <option value="3">Sound 3</option><option value="4">Sound 4</option>
+          </select>
         </div>
         <div class="control">
           <div class="control-heading">
@@ -63,52 +76,97 @@
           <input id="cutoff" data-control="Filter Cutoff" type="range" min="0" max="99" step="1" value="0" disabled>
           <div class="range-labels"><span>0</span><span>99</span></div>
         </div>
+        <div id="experimental-sliders" hidden>
+          <div class="control">
+            <div class="control-heading"><label for="volume">Sound Volume</label><output id="volume-value">--</output></div>
+            <input id="volume" data-control="Sound Volume" type="range" min="0" max="99" step="1" disabled>
+          </div>
+          <div class="control">
+            <div class="control-heading"><label for="effects-level">Effects Level</label><output id="effects-level-value">--</output></div>
+            <input id="effects-level" data-control="Effects Level" type="range" min="0" max="99" step="1" disabled>
+          </div>
+          <div class="control">
+            <div class="control-heading"><label for="pitch-lfo">Pitch LFO Speed</label><output id="pitch-lfo-value">--</output></div>
+            <input id="pitch-lfo" data-control="Pitch LFO Speed" type="range" min="0" max="99" step="1" disabled>
+          </div>
+          <div class="control">
+            <div class="control-heading"><label for="filter-lfo">Filter LFO Speed</label><output id="filter-lfo-value">--</output></div>
+            <input id="filter-lfo" data-control="Filter LFO Speed" type="range" min="0" max="99" step="1" disabled>
+          </div>
+          <div class="control">
+            <div class="control-heading"><label for="amp-lfo">Amp LFO Speed</label><output id="amp-lfo-value">--</output></div>
+            <input id="amp-lfo" data-control="Amp LFO Speed" type="range" min="0" max="99" step="1" disabled>
+          </div>
+        </div>
         <div class="control">
-          <h3>Amp envelope</h3>
-          <p class="muted">Drag the points or enter values. The graph is schematic;
-            actual timing and curve shape are not yet established.</p>
-          <p id="envelope-placeholder" class="muted">Enter Live mode to show the current envelope.</p>
-          <svg id="envelope" class="envelope" viewBox="0 0 540 250" aria-hidden="true" hidden>
-            <defs>
-              <pattern id="envelope-grid" width="50" height="41" patternUnits="userSpaceOnUse">
-                <path d="M 50 0 L 0 0 0 41" fill="none" class="envelope-grid"/>
-              </pattern>
-            </defs>
-            <rect x="36" y="35" width="470" height="176" fill="url(#envelope-grid)"/>
-            <path id="envelope-area" class="envelope-area"/>
-            <path id="envelope-line" class="envelope-line"/>
-            <line id="envelope-note-off" class="envelope-grid" y1="35" y2="211" stroke-dasharray="4 4"/>
-            <circle id="envelope-attack" class="envelope-handle" data-envelope-handle="attack" r="8"/>
-            <circle id="envelope-decay" class="envelope-handle" data-envelope-handle="decay" r="8"/>
-            <circle id="envelope-sustain" class="envelope-handle" data-envelope-handle="sustain" r="8"/>
-            <circle id="envelope-release" class="envelope-handle" data-envelope-handle="release" r="8"/>
-            <text x="36" y="233">NOTE ON</text>
-            <text id="envelope-note-off-label" y="233" text-anchor="middle">NOTE OFF</text>
-          </svg>
-          <div class="envelope-values">
-            <div class="envelope-value">
-              <label for="amp-attack">Amp Attack</label>
-              <input id="amp-attack" data-control="Amp Attack" type="number" min="0" max="99" step="1" value="0" disabled>
-              <output id="amp-attack-value" for="amp-attack" hidden>--</output>
+          <h3>Envelopes</h3>
+          <p class="muted">Drag the decay/sustain point horizontally for decay and vertically
+            for sustain, or enter values. Graphs are schematic, not measured curves.</p>
+          <div class="envelope-panels">
+            <div class="envelope-panel" data-envelope="Amp">
+              <h4>Amp</h4>
+              <p class="envelope-placeholder muted">Enter Live mode to show the envelope.</p>
+              <svg class="envelope" viewBox="0 0 540 250" aria-hidden="true" hidden>
+                <path class="envelope-area"/>
+                <path class="envelope-line"/>
+                <line class="envelope-note-off" y1="35" y2="211"/>
+                <g data-envelope-handle="attack"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <g data-envelope-handle="decay-sustain"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <g data-envelope-handle="release"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <text x="36" y="233">NOTE ON</text>
+                <text class="envelope-note-off-label" y="233" text-anchor="middle">NOTE OFF</text>
+              </svg>
+              <div class="envelope-values">
+                <div class="envelope-value"><label for="amp-attack">Attack</label><input id="amp-attack" aria-label="Amp Attack" data-control="Amp Attack" data-stage="attack" type="number" min="0" max="99" step="1" disabled><output id="amp-attack-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="amp-decay">Decay</label><input id="amp-decay" aria-label="Amp Decay" data-control="Amp Decay" data-stage="decay" type="number" min="0" max="99" step="1" disabled><output id="amp-decay-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="amp-sustain">Sustain</label><input id="amp-sustain" aria-label="Amp Sustain" data-control="Amp Sustain" data-stage="sustain" type="number" min="0" max="99" step="1" disabled><output id="amp-sustain-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="amp-release">Release</label><input id="amp-release" aria-label="Amp Release" data-control="Amp Release" data-stage="release" type="number" min="0" max="99" step="1" disabled><output id="amp-release-value" hidden>--</output></div>
+              </div>
             </div>
-            <div class="envelope-value">
-              <label for="amp-decay">Amp Decay</label>
-              <input id="amp-decay" data-control="Amp Decay" type="number" min="0" max="99" step="1" value="0" disabled>
-              <output id="amp-decay-value" for="amp-decay" hidden>--</output>
+            <div class="envelope-panel" data-envelope="Filter" data-experimental hidden>
+              <h4>Filter</h4>
+              <p class="envelope-placeholder muted">Enter Live mode to show the envelope.</p>
+              <svg class="envelope" viewBox="0 0 540 250" aria-hidden="true" hidden>
+                <path class="envelope-area"/>
+                <path class="envelope-line"/>
+                <line class="envelope-note-off" y1="35" y2="211"/>
+                <g data-envelope-handle="attack"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <g data-envelope-handle="decay-sustain"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <g data-envelope-handle="release"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <text x="36" y="233">NOTE ON</text>
+                <text class="envelope-note-off-label" y="233" text-anchor="middle">NOTE OFF</text>
+              </svg>
+              <div class="envelope-values">
+                <div class="envelope-value"><label for="filter-attack">Attack</label><input id="filter-attack" aria-label="Filter Attack" data-control="Filter Attack" data-stage="attack" type="number" min="0" max="99" step="1" disabled><output id="filter-attack-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="filter-decay">Decay</label><input id="filter-decay" aria-label="Filter Decay" data-control="Filter Decay" data-stage="decay" type="number" min="0" max="99" step="1" disabled><output id="filter-decay-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="filter-sustain">Sustain</label><input id="filter-sustain" aria-label="Filter Sustain" data-control="Filter Sustain" data-stage="sustain" type="number" min="0" max="99" step="1" disabled><output id="filter-sustain-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="filter-release">Release</label><input id="filter-release" aria-label="Filter Release" data-control="Filter Release" data-stage="release" type="number" min="0" max="99" step="1" disabled><output id="filter-release-value" hidden>--</output></div>
+              </div>
             </div>
-            <div class="envelope-value">
-              <label for="amp-sustain">Amp Sustain</label>
-              <input id="amp-sustain" data-control="Amp Sustain" type="number" min="0" max="99" step="1" value="0" disabled>
-              <output id="amp-sustain-value" for="amp-sustain" hidden>--</output>
-            </div>
-            <div class="envelope-value">
-              <label for="amp-release">Amp Release</label>
-              <input id="amp-release" data-control="Amp Release" type="number" min="0" max="99" step="1" value="0" disabled>
-              <output id="amp-release-value" for="amp-release" hidden>--</output>
+            <div class="envelope-panel" data-envelope="Pitch" data-experimental hidden>
+              <h4>Pitch</h4>
+              <p class="envelope-placeholder muted">Enter Live mode to show the envelope.</p>
+              <svg class="envelope" viewBox="0 0 540 250" aria-hidden="true" hidden>
+                <path class="envelope-area"/>
+                <path class="envelope-line"/>
+                <line class="envelope-note-off" y1="35" y2="211"/>
+                <g data-envelope-handle="attack"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <g data-envelope-handle="decay-sustain"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <g data-envelope-handle="release"><circle class="envelope-hit" r="16"/><circle class="envelope-handle" r="6"/></g>
+                <text x="36" y="233">NOTE ON</text>
+                <text class="envelope-note-off-label" y="233" text-anchor="middle">NOTE OFF</text>
+              </svg>
+              <div class="envelope-values">
+                <div class="envelope-value"><label for="pitch-attack">Attack</label><input id="pitch-attack" aria-label="Pitch Attack" data-control="Pitch Attack" data-stage="attack" type="number" min="0" max="99" step="1" disabled><output id="pitch-attack-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="pitch-decay">Decay</label><input id="pitch-decay" aria-label="Pitch Decay" data-control="Pitch Decay" data-stage="decay" type="number" min="0" max="100" step="1" disabled><output id="pitch-decay-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="pitch-sustain">Sustain</label><input id="pitch-sustain" aria-label="Pitch Sustain" data-control="Pitch Sustain" data-stage="sustain" type="number" min="0" max="99" step="1" disabled><output id="pitch-sustain-value" hidden>--</output></div>
+                <div class="envelope-value"><label for="pitch-release">Release</label><input id="pitch-release" aria-label="Pitch Release" data-control="Pitch Release" data-stage="release" type="number" min="0" max="99" step="1" disabled><output id="pitch-release-value" hidden>--</output></div>
+              </div>
             </div>
           </div>
         </div>
-        <p class="note">Provisional: only Filter Cutoff 8 to 64 and back was
+        <p class="note">Experimental mode uses documented but unverified keyboard-sound
+          mappings. Drum sounds are unavailable. Only Filter Cutoff 8 to 64 and back was
           observed using the live editing API on QS6 revision 0200. The Amp
           controls and full-range decoding need further hardware verification.
           Sent edits are not read back automatically.</p>

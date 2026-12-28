@@ -6,8 +6,9 @@
   font-size: 16px;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
-main { max-width: 860px; margin: auto; padding: 2rem; }
+main { max-width: 1200px; margin: auto; padding: 2rem; }
 header { margin-bottom: 1.75rem; }
 h1 { margin: .2rem 0 .45rem; font-size: 2rem; letter-spacing: -.03em; }
 h2 { margin: .2rem 0 0; font-size: 1.25rem; }
@@ -29,18 +30,23 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .control { border-top: 1px solid #3b4650; margin-top: 1.3rem; padding-top: 1.1rem; }
 .control-heading label { font-weight: 650; }
 .control h3 { margin: 0; font-size: 1.05rem; }
-.envelope { display: block; width: 100%; background: #11191d; border: 1px solid #35474a; border-radius: 9px; margin: 1rem 0; touch-action: none; }
+.envelope-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .7rem; }
+.envelope-panel { min-width: 0; background: #151d21; border: 1px solid #35474a; border-radius: 8px; padding: .6rem; }
+.envelope-panel h4 { margin: 0; font-size: .9rem; }
+.envelope { display: block; width: 100%; background: #11191d; border: 1px solid #35474a; border-radius: 6px; margin: .5rem 0; touch-action: none; }
 .envelope[hidden] { display: none; }
-.envelope-grid { stroke: #304047; stroke-width: 1; }
+.envelope-note-off { stroke: #52616a; stroke-width: 1; stroke-dasharray: 4 4; }
 .envelope-area { fill: #7fd0ae; fill-opacity: .12; }
 .envelope-line { fill: none; stroke: #8ce2bf; stroke-width: 3; stroke-linejoin: round; }
-.envelope-handle { fill: #1a2e28; stroke: #a4f0cf; stroke-width: 3; cursor: grab; }
+.envelope-hit { fill: transparent; cursor: grab; }
+.envelope-handle { fill: #1a2e28; stroke: #a4f0cf; stroke-width: 2; cursor: grab; pointer-events: none; }
 .envelope[aria-disabled="true"] .envelope-handle { cursor: not-allowed; opacity: .48; }
 .envelope text { fill: #a7b9b8; font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.envelope-values { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
-.envelope-value { background: #252e34; border: 1px solid #3d4c50; border-radius: 8px; padding: .8rem; min-width: 0; }
-.envelope-value label { display: block; color: #b7c9c6; font-size: .8rem; }
-.envelope-value input { width: 100%; color: inherit; background: transparent; border: 0; font: inherit; font-size: 1.3rem; margin-top: .3rem; }
+.envelope-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.envelope-value { background: #252e34; border: 1px solid #3d4c50; border-radius: 6px; padding: .35rem; min-width: 0; }
+.envelope-value label { display: block; color: #b7c9c6; font-size: .68rem; }
+.envelope-value input { width: 100%; color: inherit; background: transparent; border: 0; font: inherit; font-size: 1rem; margin-top: .2rem; }
+#experimental-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 1rem; }
 output { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 input[type="range"] { width: 100%; accent-color: #7fd0ae; margin: 1rem 0 .25rem; }
 .range-labels { display: flex; justify-content: space-between; color: #aeb8bf; font-size: .8rem; }
@@ -51,5 +57,4 @@ input[type="range"] { width: 100%; accent-color: #7fd0ae; margin: 1rem 0 .25rem;
 @media (max-width: 600px) {
   main { padding: 1rem; }
   .ports { grid-template-columns: 1fr; gap: .4rem; }
-  .envelope-values { grid-template-columns: repeat(2, 1fr); }
 }

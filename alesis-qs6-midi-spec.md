@@ -4,7 +4,7 @@
 
 Build a Python 3.10+ software layer for one local Alesis QS6 connected through a class-compliant USB-to-DIN MIDI interface. The first release prioritizes a standalone macOS-first live Program editor backed by the reusable Python API. The librarian and CLI remain planned; all surfaces share the same operation and safety rules. Validate macOS first; Windows and Linux remain later supported targets.
 
-The first editor release focuses on live editing of the current Program. Loading and saving Programs and Effects remain planned for later, as does live Effects editing once verified. These are separate operations; offline parameter editing is not required. Saved data may also be inspected offline. Mix parameter editing is deferred. The editor exposes only controls supported by sufficient hardware verification; unsupported fields remain raw and are not guessed or presented as editable.
+The first editor release focuses on live editing of the current Program across its four sounds and other supported synth parameters. Loading, saving, and librarian features are not prerequisites. Unsupported data remains raw. As an explicitly opted-in hardware-testing exception, the desktop may expose clearly labeled experimental controls based on documented but unverified mappings; these are not verified controls.
 
 The librarian handles MIDI and patch data, not audio capture, routing, playback, accounts, or cloud services. Its sources are the connected QS6, saved backups, safety copies, and external SysEx files. Use the terms in [GLOSSARY.md](./GLOSSARY.md): Programs, Effects, and Mixes are distinct; do not assume "patch" identifies a particular combination.
 
@@ -164,7 +164,7 @@ F0 00 00 0E 0E 10 <0mmfffff> <0ssppppp> <0ccccddv> <0vvvvvvv> F7
 - `dd`: data-entry pot number (`0..3`), **not** sign or offset bits.
 - `v` plus `vvvvvvv`: the 8-bit value; signed values use two's complement.
 
-Before exposing a control, verify its function, page, pot, range, and actual current value. Opening a screen or changing selection must not send an edit. Coalesce rapid live changes as needed without losing the final selected value, and surface send or verification failures.
+Before exposing a control as verified, establish its function, page, pot, range, and actual current value. Documented candidates may be offered separately for explicitly opted-in hardware testing, with unverified mappings and values clearly identified. Opening a screen or changing selection must not send an edit. Coalesce rapid live changes as needed without losing the final selected value, and surface send or verification failures.
 
 ### 6.6 Program and Effects editor requirements
 
@@ -173,13 +173,13 @@ Before exposing a control, verify its function, page, pot, range, and actual cur
 - Opening the editor or changing selection must not send an edit.
 - Live mode is explicit. Its coalesced sends target the Program Edit Buffer or Effects live state as applicable, never a stored User Slot.
 - Live changes do not require repeated approval after Live mode is entered. Sending or storing the result must be subject to the documented state-changing protections.
-- After each coalesced live send, read back and verify the edit state. A mismatch or timeout stops later live sends and reports that state as uncertain.
+- Desktop live sends do not automatically read back. Explicit refresh synchronizes displayed values; a send or refresh failure stops later live sends and reports uncertainty. The Python API retains optional per-write verification.
 - Edit the current Program Edit Buffer or verified Effects live state directly; a separate offline editor is not required.
 - The librarian separately loads a saved Program into the Program Edit Buffer and saves the current Program to a new `.syx` file. Loading requires the protections in section 4.3; neither operation overwrites the source file or a stored User Slot.
 - The same separate load, live-edit, and save-as-new capabilities are required for Effects. Verify the live Effects state, safe loading, and read-back on hardware before exposing them; do not assume Program audition behavior applies to Effects.
 - Audition and stored-slot writes remain separate librarian actions with the protections in section 4.3.
 - For every stored-slot write, capture and validate a safety copy before sending; verify the destination by read-back and stop subsequent writes on mismatch or timeout.
-- Filter Cutoff, Amp Attack, Amp Decay, Amp Sustain, and Amp Release are verified for QS6 revision `0200`, Sound 1, raw values 0–99 in the Program Edit Buffer only. Other sounds, stored Programs, revisions, physical units, and Effects controls remain unverified and must stay raw.
+- Filter Cutoff, Amp Attack, Amp Decay, Amp Sustain, and Amp Release are cataloged for QS6 revision `0200`, Sound 1, raw values 0–99 in the Program Edit Buffer only; full-range decoding remains provisional. Other sounds and documented Program controls may be exposed only behind the explicit experimental testing opt-in. Their mappings and values, stored Programs, other revisions, physical units, and Effects controls remain unverified.
 
 ## 7. Validation and open questions
 

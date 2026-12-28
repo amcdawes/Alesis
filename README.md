@@ -23,8 +23,18 @@ Buffer and updates the controls. External changes or lost edits can make
 displayed values stale until refresh. Inspect the instrument if the application
 reports an uncertain state.
 
-The Amp envelope can be edited by dragging its graph or entering raw values.
-The graph is schematic: exact timing and curve shape are not yet established.
+An optional **experimental controls** checkbox enables the documented keyboard
+sound layout for Sounds 1–4, plus Sound Volume, Effects Level, three LFO speeds,
+and Pitch and Filter envelopes. These mappings and displayed values have not
+been verified on hardware; an edit could affect a different parameter. Use an
+expendable Program Edit Buffer and do not store unwanted changes. Drum sounds
+and other parameters are not supported. Controls whose decoded values are out
+of range are disabled.
+
+The Amp, Filter, and Pitch envelopes can be edited by dragging their graphs or
+entering raw values. Drag the combined decay/sustain point horizontally for
+decay and vertically for sustain. The graphs are schematic: exact timing and
+curve shape are not yet established.
 
 To build a local unsigned macOS application, install Rust and the Tauri 2 CLI
 for your user, then from the repository root run:
